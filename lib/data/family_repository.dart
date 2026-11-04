@@ -8,6 +8,15 @@ class FamilyRepository {
 
   final ApiClient _api;
 
+  /// How the family's activities are chosen: `parent` (the parent plans) or `system` (LearnNest releases them daily).
+  Future<String> planMode(String familyId) async {
+    final Object? data = await _api.get('/v1/families');
+    for (final Family f in parseList(data, Family.fromJson)) {
+      if (f.id == familyId) return f.planMode;
+    }
+    return 'parent';
+  }
+
   Future<List<Child>> listChildren(String familyId) async {
     final Object? data = await _api.get('/v1/families/$familyId/children');
     return parseList(data, Child.fromJson);

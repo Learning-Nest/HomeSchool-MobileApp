@@ -82,6 +82,12 @@ DateTime reqDate(Map<String, dynamic> m, String key) {
   return DateTime(y, mo, d);
 }
 
+/// Like [reqDate] but null when the key is missing or not a string.
+DateTime? optDate(Map<String, dynamic> m, String key) {
+  final Object? v = m[key];
+  return v is String ? reqDate(m, key) : null;
+}
+
 List<T> mapList<T>(Object? value, T Function(Map<String, dynamic> json) build) {
   if (value is! List) return <T>[];
   return value.map<T>((Object? e) => build(asJsonMap(e))).toList();

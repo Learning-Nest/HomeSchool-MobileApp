@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/core/api_exception.dart';
+import 'package:homeschooling/features/common/managed_banner.dart';
 import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/parent/parent_scaffold.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/textbooks.dart';
 import 'package:homeschooling/state/environment.dart';
+import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/parent_view_providers.dart';
 import 'package:homeschooling/state/textbook_providers.dart';
 import 'package:homeschooling/strings.dart';
@@ -36,6 +38,7 @@ class _Books extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<ChildBook>> books = ref.watch(childBooksProvider(child.id));
+    final bool system = ref.watch(familyProvider.select((FamilyState f) => f.isSystemPlan));
     return books.when(
       loading: () => const LoadingView(),
       error: (Object e, StackTrace st) => ErrorView(
@@ -48,18 +51,21 @@ class _Books extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           physics: const AlwaysScrollableScrollPhysics(),
           children: <Widget>[
-            Text(Str.textbooksIntro, style: Theme.of(context).textTheme.bodyMedium),
+            // LearnNest follows the child's board and class: the books are shown, not chosen by hand.
+            if (system) const Padding(padding: EdgeInsets.only(bottom: 4), child: ManagedBanner()),
+            if (!system) Text(Str.textbooksIntro, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 12),
             if (items.isEmpty)
               const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(Str.textbooksNone))),
             for (final ChildBook item in items) _BookCard(child: child, item: item),
             const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const ValueKey<String>('textbooks-add'),
-              onPressed: () => _addBook(context, ref, child, items),
-              icon: const Icon(Icons.add),
-              label: const Text(Str.textbooksAdd),
-            ),
+            if (!system)
+              FilledButton.icon(
+                key: const ValueKey<String>('textbooks-add'),
+                onPressed: () => _addBook(context, ref, child, items),
+                icon: const Icon(Icons.add),
+                label: const Text(Str.textbooksAdd),
+              ),
           ],
         ),
       ),
@@ -352,6 +358,7 @@ class _PathState extends ConsumerState<_Path> {
   @override
   Widget build(BuildContext context) {
     final AsyncValue<BookPath> path = ref.watch(bookPathProvider(_query));
+    final bool system = ref.watch(familyProvider.select((FamilyState f) => f.isSystemPlan));
     return path.when(
       loading: () => const LoadingView(),
       error: (Object e, StackTrace st) => ErrorView(message: errorTextFromAny(e), onRetry: _refresh),
@@ -367,7 +374,9 @@ class _PathState extends ConsumerState<_Path> {
             const SizedBox(height: 12),
             for (final PathLesson lesson in p.lessons) _LessonTile(lesson: lesson),
             const SizedBox(height: 12),
-            if (p.hasMoreLessons)
+            if (system)
+              const SizedBox.shrink()
+            else if (p.hasMoreLessons)
               FilledButton.icon(
                 key: const ValueKey<String>('unlock-next'),
                 onPressed: _busy ? null : () => _unlock(),
@@ -377,7 +386,7 @@ class _PathState extends ConsumerState<_Path> {
             else
               const Center(child: Text(Str.unlockNextDone)),
             const SizedBox(height: 8),
-            TextButton(onPressed: _leave, child: const Text(Str.textbooksLeave)),
+            if (!system) TextButton(onPressed: _leave, child: const Text(Str.textbooksLeave)),
           ],
         ),
       ),

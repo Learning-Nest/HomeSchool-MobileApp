@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:homeschooling/core/app_version.dart';
 import 'package:homeschooling/core/config.dart';
 import 'package:homeschooling/features/common/theme_picker.dart';
+import 'package:homeschooling/features/parent/daily_pause_tile.dart';
 import 'package:homeschooling/features/parent/parent_scaffold.dart';
 import 'package:homeschooling/features/pin/pin_set_screen.dart';
 import 'package:homeschooling/models/child.dart';
@@ -11,6 +12,7 @@ import 'package:homeschooling/models/remote_config.dart';
 import 'package:homeschooling/state/auth_providers.dart';
 import 'package:homeschooling/state/config_providers.dart';
 import 'package:homeschooling/state/family_providers.dart';
+import 'package:homeschooling/state/parent_view_providers.dart';
 import 'package:homeschooling/state/router_guard.dart';
 import 'package:homeschooling/state/theme_providers.dart';
 import 'package:homeschooling/strings.dart';
@@ -74,6 +76,8 @@ class SettingsScreen extends ConsumerWidget {
               onSelected: (String id) => ref.read(themeSettingsProvider.notifier).setParent(id),
             ),
           ),
+          if (family.isSystemPlan && ref.watch(parentViewedChildProvider) != null)
+            DailyPauseTile(child: ref.watch(parentViewedChildProvider)!),
           ListTile(
             title: const Text(Str.settingsChangePin),
             leading: const Icon(Icons.pin_outlined),

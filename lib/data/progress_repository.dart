@@ -1,7 +1,9 @@
 import 'package:homeschooling/core/api_client.dart';
 import 'package:homeschooling/core/auth_tokens.dart';
+import 'package:homeschooling/core/dates.dart';
 import 'package:homeschooling/models/json.dart';
 import 'package:homeschooling/models/progress.dart';
+import 'package:homeschooling/models/results.dart';
 
 class ProgressRepository {
   ProgressRepository(this._api);
@@ -60,5 +62,72 @@ class ProgressRepository {
       auth: auth,
     );
     return parseList(data, HistoryItem.fromJson);
+  }
+
+  /// How the child did, grouped by subject, subject and week, week, month, lesson or skill. Readable with a child token.
+  Future<ResultSummary> resultsSummary(
+    String childId,
+    ResultGroup group, {
+    DateTime? from,
+    DateTime? to,
+    String? subject,
+    AuthKind auth = AuthKind.parent,
+  }) async {
+    final Object? data = await _api.get(
+      '/v1/children/$childId/results/summary',
+      query: <String, dynamic>{
+        'group_by': group.apiValue,
+        'from': from == null ? null : formatApiDate(from),
+        'to': to == null ? null : formatApiDate(to),
+        'subject': subject,
+      },
+      auth: auth,
+    );
+    return parseObject(data, ResultSummary.fromJson);
+  }
+
+  /// One row per activity. [weekStart] with [subject] gives the list behind one subject-and-week bucket.
+  Future<List<ResultActivity>> resultsActivities(
+    String childId, {
+    String? subject,
+    DateTime? weekStart,
+    DateTime? from,
+    DateTime? to,
+    String? book,
+    int? lesson,
+    bool attention = false,
+    int limit = 100,
+    AuthKind auth = AuthKind.parent,
+  }) async {
+    final Object? data = await _api.get(
+      '/v1/children/$childId/results/activities',
+      query: <String, dynamic>{
+        'subject': subject,
+        'week_start': weekStart == null ? null : formatApiDate(weekStart),
+        'from': from == null ? null : formatApiDate(from),
+        'to': to == null ? null : formatApiDate(to),
+        'book': book,
+        'lesson': lesson,
+        if (attention) 'attention': true,
+        'limit': limit,
+      },
+      auth: auth,
+    );
+    return parseList(data, ResultActivity.fromJson);
+  }
+
+  Future<ActivityAttempts> activityAttempts(
+    String childId,
+    String activityId, {
+    AuthKind auth = AuthKind.parent,
+  }) async {
+    final Object? data = await _api.get('/v1/children/$childId/results/activities/$activityId', auth: auth);
+    return parseObject(data, ActivityAttempts.fromJson);
+  }
+
+  /// Per-exercise result of one finished session. The correct answers come with a parent token only.
+  Future<AttemptDetail> attemptDetail(String childId, String sessionId, {AuthKind auth = AuthKind.parent}) async {
+    final Object? data = await _api.get('/v1/children/$childId/results/attempts/$sessionId', auth: auth);
+    return parseObject(data, AttemptDetail.fromJson);
   }
 }

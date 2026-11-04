@@ -3,18 +3,30 @@ import 'package:homeschooling/models/json.dart';
 const List<String> kOptionalConsentPurposes = <String>['media_capture', 'ai_personalization', 'product_analytics'];
 
 class Family {
-  const Family({required this.id, required this.name, required this.timezone, required this.version});
+  const Family({
+    required this.id,
+    required this.name,
+    required this.timezone,
+    required this.version,
+    this.planMode = 'parent',
+  });
 
   final String id;
   final String name;
   final String timezone;
   final int version;
 
+  /// parent: the parent plans the activities. system: LearnNest releases them every day.
+  final String planMode;
+
+  bool get isSystemPlan => planMode == 'system';
+
   factory Family.fromJson(Map<String, dynamic> j) => Family(
         id: reqString(j, 'id'),
         name: reqString(j, 'name'),
         timezone: optString(j, 'timezone') ?? 'Asia/Kolkata',
         version: optInt(j, 'version') ?? 1,
+        planMode: optString(j, 'plan_mode') ?? 'parent',
       );
 }
 

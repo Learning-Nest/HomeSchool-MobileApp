@@ -30,6 +30,8 @@ String errorText(ApiException e) {
       return Str.errorRateLimited;
     case 'delivery_failed':
       return Str.errorDeliveryFailed;
+    case 'plan_managed':
+      return Str.errorPlanManaged;
     default:
       return Str.errorGeneric;
   }

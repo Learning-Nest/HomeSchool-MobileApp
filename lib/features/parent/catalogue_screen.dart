@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/core/dates.dart';
+import 'package:homeschooling/features/common/managed_banner.dart';
 import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/common/subject_emoji.dart';
 import 'package:homeschooling/features/parent/add_to_plan_sheet.dart';
@@ -11,6 +12,7 @@ import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/curriculum.dart';
 import 'package:homeschooling/models/library.dart';
 import 'package:homeschooling/state/curriculum_providers.dart';
+import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/library_providers.dart';
 import 'package:homeschooling/state/parent_view_providers.dart';
 import 'package:homeschooling/strings.dart';
@@ -78,6 +80,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     final Child? child = ref.watch(parentViewedChildProvider);
     final LibraryState state = ref.watch(libraryProvider);
     final AsyncValue<List<Subject>> subjects = ref.watch(subjectsProvider);
+    final bool system = ref.watch(familyProvider.select((FamilyState f) => f.isSystemPlan));
 
     if (child?.id != _shownChildId || _subject != _shownSubject) {
       _shownChildId = child?.id;
@@ -92,6 +95,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ? const EmptyView(message: Str.planNoChild, icon: Icons.face_outlined)
           : Column(
               children: <Widget>[
+                if (system) const ManagedBanner(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Align(
@@ -150,13 +154,13 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                     ),
                   ),
                 const Divider(height: 24),
-                Expanded(child: _content(child, state)),
+                Expanded(child: _content(child, state, system: system)),
               ],
             ),
     );
   }
 
-  Widget _content(Child child, LibraryState state) {
+  Widget _content(Child child, LibraryState state, {required bool system}) {
     if (_subject == null) {
       return EmptyView(message: Str.libraryPickSubject(child.displayName), icon: Icons.menu_book_outlined);
     }
@@ -182,7 +186,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           );
         }
         final LibraryActivity item = state.results[index];
-        return _ActivityCard(item: item, today: today, onAdd: () => _addToPlan(child, item));
+        return _ActivityCard(item: item, today: today, onAdd: system ? null : () => _addToPlan(child, item));
       },
     );
   }
@@ -193,7 +197,8 @@ class _ActivityCard extends StatelessWidget {
 
   final LibraryActivity item;
   final DateTime today;
-  final VoidCallback onAdd;
+  /// Null when LearnNest plans the days: the activity can be looked at but not added.
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -252,16 +257,18 @@ class _ActivityCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.tonalIcon(
-                key: ValueKey<String>('add-to-plan-${a.id}'),
-                onPressed: onAdd,
-                icon: const Icon(Icons.add),
-                label: const Text(Str.catalogueAddToPlan),
+            if (onAdd != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.tonalIcon(
+                  key: ValueKey<String>('add-to-plan-${a.id}'),
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add),
+                  label: const Text(Str.catalogueAddToPlan),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

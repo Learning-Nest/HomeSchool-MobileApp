@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +10,13 @@ import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/common/subject_emoji.dart';
 import 'package:homeschooling/features/common/theme_picker.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
+import 'package:homeschooling/features/results/child_results_screen.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/plan.dart';
 import 'package:homeschooling/models/textbooks.dart';
 import 'package:homeschooling/state/child_mode_providers.dart';
 import 'package:homeschooling/state/plan_providers.dart';
+import 'package:homeschooling/state/results_providers.dart';
 import 'package:homeschooling/state/router_guard.dart';
 import 'package:homeschooling/state/session_player_providers.dart';
 import 'package:homeschooling/state/textbook_providers.dart';
@@ -30,8 +34,35 @@ class ChildHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<ChildHomeScreen> createState() => _ChildHomeScreenState();
 }
 
-class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
+class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsBindingObserver {
   String? _loadedForChildId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// A device left open overnight should show the new day's activities when it is picked up again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final String? id = _loadedForChildId;
+    if (state == AppLifecycleState.resumed && id != null) unawaited(_refresh(id));
+  }
+
+  /// Asks LearnNest to release today's activities (a no-op when a grown-up plans by hand, or when it already did
+  /// today), then loads Today. A failed release never blocks Today.
+  Future<void> _refresh(String childId) async {
+    await ref.read(dailyProvider.notifier).sync(childId);
+    if (!mounted) return;
+    await ref.read(todayProvider.notifier).load(childId, auth: AuthKind.child);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +71,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
 
     if (child != null && _loadedForChildId != child.id) {
       _loadedForChildId = child.id;
-      Future<void>.microtask(() => ref.read(todayProvider.notifier).load(child.id, auth: AuthKind.child));
+      Future<void>.microtask(() => _refresh(child.id));
     }
 
     final ThemeOption option = ref.watch(themeSettingsProvider.select((ThemeSettings t) => t.forChild(child?.id)));
@@ -75,12 +106,25 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: FilledButton.tonalIcon(
-                        key: const ValueKey<String>('child-theme-bar'),
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                        onPressed: () => _pickTheme(context, ref, child.id, option.id),
-                        icon: Text(option.emoji, style: const TextStyle(fontSize: 22)),
-                        label: Text(Str.themeCurrent(option.name)),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          FilledButton.tonalIcon(
+                            key: const ValueKey<String>('child-theme-bar'),
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                            onPressed: () => _pickTheme(context, ref, child.id, option.id),
+                            icon: Text(option.emoji, style: const TextStyle(fontSize: 22)),
+                            label: Text(Str.themeCurrent(option.name)),
+                          ),
+                          FilledButton.tonalIcon(
+                            key: const ValueKey<String>('child-results-button'),
+                            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                            onPressed: () => _openResults(child.id),
+                            icon: const Text('\u2B50', style: TextStyle(fontSize: 22)),
+                            label: const Text(Str.myResults),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -91,6 +135,15 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openResults(String childId) async {
+    // A plain route, not go_router: child mode only allows the child home and the player there.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (BuildContext _) => ChildResultsScreen(childId: childId)),
+    );
+    // Back from results: practice may have been added to today.
+    if (mounted) await ref.read(todayProvider.notifier).load(childId, auth: AuthKind.child);
   }
 
   void _pickTheme(BuildContext context, WidgetRef ref, String childId, String currentId) {
@@ -109,7 +162,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
     if (today.error != null && today.items.isEmpty) {
       return ErrorView.fromException(
         today.error!,
-        onRetry: () => ref.read(todayProvider.notifier).load(active.child!.id, auth: AuthKind.child),
+        onRetry: () => _refresh(active.child!.id),
       );
     }
     // Textbook order: what the child can do next in the textbooks a parent chose. Any failure just leaves this
@@ -118,20 +171,29 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
     final List<NextUpItem> upNext = ref.watch(nextUpProvider(childId)).asData?.value ?? const <NextUpItem>[];
     final Set<String> planned = today.items.map((PlanItem i) => i.activity.id).toSet();
     final List<NextUpItem> extra = upNext.where((NextUpItem n) => !planned.contains(n.activity.id)).toList();
-    if (today.items.isEmpty && extra.isEmpty) return const _EmptyToday();
+    // LearnNest's own plan: how far through the current set, and why nothing new arrived when that is so.
+    final DailyState daily = ref.watch(dailyProvider);
+    final DailyStatus? status = daily.childId == childId && daily.isSystem ? daily.status : null;
+    if (today.items.isEmpty && extra.isEmpty) {
+      return _EmptyToday(message: status == null ? Str.noActivitiesToday : _statusMessage(status));
+    }
 
     final int planCount = today.items.length;
-    final int total = planCount + (extra.isEmpty ? 0 : extra.length + 1);
+    final bool hasHeader = status != null && status.progress.hasSet;
+    final int lead = hasHeader ? 1 : 0;
+    final int total = lead + planCount + (extra.isEmpty ? 0 : extra.length + 1);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(nextUpProvider(childId));
-        await ref.read(todayProvider.notifier).load(childId, auth: AuthKind.child);
+        await _refresh(childId);
       },
       child: ListView.builder(
         padding: const EdgeInsets.all(20),
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: total,
-        itemBuilder: (BuildContext context, int index) {
+        itemBuilder: (BuildContext context, int rawIndex) {
+          if (hasHeader && rawIndex == 0) return _ProgressHeader(status: status!);
+          final int index = rawIndex - lead;
           if (index < planCount) return _ActivityCard(item: today.items[index], index: index);
           final int k = index - planCount;
           if (k == 0) {
@@ -146,6 +208,13 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
     );
   }
 
+  String _statusMessage(DailyStatus status) {
+    final String? reason = status.reason;
+    if (reason == 'paused' && status.pausedUntil != null) return Str.dailyPausedUntil(friendlyDate(status.pausedUntil!, dateOnly(DateTime.now())));
+    if (reason == null || reason == 'released' || reason == 'already_released_today') return Str.noActivitiesToday;
+    return Str.dailyReason(reason);
+  }
+
   Future<void> _switchProfile(BuildContext context, WidgetRef ref) async {
     final String? token = await context.push<String>(Routes.pinVerify);
     if (token == null || !context.mounted) return;
@@ -154,8 +223,49 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
   }
 }
 
+/// "3 of 5 done" with a bar, and what is still needed before new activities come.
+class _ProgressHeader extends StatelessWidget {
+  const _ProgressHeader({required this.status});
+
+  final DailyStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final DailyProgress p = status.progress;
+    final KidPalette palette = KidPalette.of(context);
+    final String hint = p.moreNeeded > 0 ? Str.dailyMoreNeeded(p.moreNeeded) : Str.dailyUnlocked;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        key: const ValueKey<String>('daily-progress'),
+        color: palette.paper,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: OnPaper(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  Str.dailyProgress(p.done, p.total),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.tileText, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: p.ratio.clamp(0.0, 1.0).toDouble(), minHeight: 10, borderRadius: BorderRadius.circular(6)),
+                const SizedBox(height: 8),
+                Text(hint),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyToday extends StatelessWidget {
-  const _EmptyToday();
+  const _EmptyToday({this.message = Str.noActivitiesToday});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +278,7 @@ class _EmptyToday extends StatelessWidget {
           children: <Widget>[
             Text(p.mascot, style: const TextStyle(fontSize: 72)),
             const SizedBox(height: 12),
-            Text(Str.noActivitiesToday, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           ],
         ),
       ),
@@ -223,6 +333,16 @@ class _ActivityCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text('${item.activity.durationMin} min'),
+                      if (item.isPractice || item.carryOver) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          children: <Widget>[
+                            if (item.isPractice) Chip(key: ValueKey<String>('practice-tag-${item.id}'), label: const Text(Str.practiceTag), visualDensity: VisualDensity.compact),
+                            if (item.carryOver && !item.isPractice) Chip(key: ValueKey<String>('earlier-tag-${item.id}'), label: const Text(Str.fromEarlier), visualDensity: VisualDensity.compact),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       if (done)
                         const Text('\u2B50 ${Str.activityDone}', style: TextStyle(fontWeight: FontWeight.w800))

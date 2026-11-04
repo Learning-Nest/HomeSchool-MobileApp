@@ -7,11 +7,16 @@ import 'package:homeschooling/features/common/chip_picker.dart';
 import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/curriculum.dart';
+import 'package:homeschooling/models/textbooks.dart';
 import 'package:homeschooling/state/curriculum_providers.dart';
 import 'package:homeschooling/state/family_providers.dart';
+import 'package:homeschooling/state/textbook_providers.dart';
 import 'package:homeschooling/strings.dart';
 
 const List<String> _kAvatars = <String>['star', 'sun', 'rocket', 'flower', 'cat', 'owl'];
+
+/// Classes 1 to 12; the server accepts any text, the pickers just keep it tidy.
+final List<String> _kGrades = <String>[for (int g = 1; g <= 12; g++) '$g'];
 
 /// Add (no [existing]) or edit a child profile.
 class ChildFormScreen extends ConsumerStatefulWidget {
@@ -30,6 +35,8 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
   late final TextEditingController _goals;
   late String _avatar;
   String? _levelCode;
+  String? _boardCode;
+  String? _grade;
   late Set<String> _interests;
   late int _version;
   bool _busy = false;
@@ -46,6 +53,8 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
     _goals = TextEditingController(text: c?.goals.join(', ') ?? '');
     _avatar = c?.avatar ?? _kAvatars.first;
     _levelCode = c?.levelCode;
+    _boardCode = c?.boardCode;
+    _grade = c?.grade;
     _interests = Set<String>.of(c?.interests ?? const <String>[]);
     _version = c?.version ?? 1;
   }
@@ -60,6 +69,10 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if ((_boardCode == null) != (_grade == null)) {
+      setState(() => _apiError = Str.childBoardAndClass);
+      return;
+    }
     setState(() {
       _busy = true;
       _apiError = null;
@@ -69,6 +82,8 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
       avatar: _avatar,
       birthYear: _birthYear.text.trim().isEmpty ? null : int.tryParse(_birthYear.text.trim()),
       levelCode: _levelCode,
+      boardCode: _boardCode,
+      grade: _grade,
       interests: _interests.toList(),
       goals: _goals.text.split(',').map((String s) => s.trim()).where((String s) => s.isNotEmpty).toList(),
     );
@@ -100,6 +115,8 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
           _name.text = freshChild.displayName;
           _avatar = freshChild.avatar;
           _levelCode = freshChild.levelCode;
+          _boardCode = freshChild.boardCode;
+          _grade = freshChild.grade;
           _interests = Set<String>.of(freshChild.interests);
           _goals.text = freshChild.goals.join(', ');
           _version = freshChild.version;
@@ -115,6 +132,7 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Level>> levels = ref.watch(levelsProvider);
     final AsyncValue<List<Interest>> interests = ref.watch(interestsProvider);
+    final AsyncValue<List<Board>> boards = ref.watch(boardsProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? Str.editChild : Str.addChild)),
@@ -165,6 +183,28 @@ class _ChildFormScreenState extends ConsumerState<ChildFormScreen> {
                   loading: () => const LinearProgressIndicator(),
                   error: (Object e, StackTrace st) => const SizedBox.shrink(),
                 ),
+                const SizedBox(height: 16),
+                Text(Str.childBoardLabel, style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                boards.when(
+                  data: (List<Board> options) => SingleChoiceChips(
+                    options: <ChipOption>[for (final Board b in options) ChipOption(b.code, b.name)],
+                    selected: _boardCode,
+                    onChanged: (String? v) => setState(() => _boardCode = v),
+                  ),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (Object e, StackTrace st) => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 16),
+                Text(Str.childGradeLabel, style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                SingleChoiceChips(
+                  options: <ChipOption>[for (final String g in _kGrades) ChipOption(g, g)],
+                  selected: _grade,
+                  onChanged: (String? v) => setState(() => _grade = v),
+                ),
+                const SizedBox(height: 4),
+                Text(Str.childStandardHelp, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 16),
                 Text(Str.interestsLabel, style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 8),

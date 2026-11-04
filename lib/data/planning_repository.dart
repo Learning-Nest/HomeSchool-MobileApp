@@ -3,6 +3,7 @@ import 'package:homeschooling/core/auth_tokens.dart';
 import 'package:homeschooling/core/dates.dart';
 import 'package:homeschooling/models/plan.dart';
 import 'package:homeschooling/models/progress.dart';
+import 'package:homeschooling/models/results.dart';
 
 class PlanningRepository {
   PlanningRepository(this._api);
@@ -51,5 +52,57 @@ class PlanningRepository {
       query: <String, dynamic>{'limit': limit, 'max_minutes': maxMinutes},
     );
     return parseList(data, Recommendation.fromJson);
+  }
+
+  /// Child or parent: asks LearnNest to release today's activities when the rules allow. Safe to call often; at most
+  /// one set is released a day. `reason` says what happened and `progress` how far the child is through the last set.
+  Future<DailyStatus> dailySync(String childId, {AuthKind auth = AuthKind.parent}) async {
+    final Object? data = await _api.post('/v1/children/$childId/daily/sync', auth: auth);
+    return parseObject(data, DailyStatus.fromJson);
+  }
+
+  Future<DailyStatus> dailyStatus(String childId, {AuthKind auth = AuthKind.parent}) async {
+    final Object? data = await _api.get('/v1/children/$childId/daily/status', auth: auth);
+    return parseObject(data, DailyStatus.fromJson);
+  }
+
+  /// Parent: pauses the daily release up to and including [until]; null resumes it.
+  Future<DailyStatus> pauseDaily(String childId, DateTime? until) async {
+    final Object? data = await _api.put(
+      '/v1/children/$childId/daily/pause',
+      body: <String, dynamic>{'paused_until': until == null ? null : formatApiDate(until)},
+    );
+    return parseObject(data, DailyStatus.fromJson);
+  }
+
+  /// Puts finished (or related) activities back into the plan to practise. A child may add for today only.
+  Future<PracticeResult> practice(
+    String childId,
+    List<String> activityIds, {
+    DateTime? date,
+    AuthKind auth = AuthKind.parent,
+  }) async {
+    final Object? data = await _api.post(
+      '/v1/children/$childId/practice',
+      body: <String, dynamic>{
+        'activity_ids': activityIds,
+        if (date != null) 'scheduled_date': formatApiDate(date),
+      },
+      auth: auth,
+    );
+    return parseObject(data, PracticeResult.fromJson);
+  }
+
+  Future<List<PracticeSuggestion>> practiceSuggestions(
+    String childId, {
+    int limit = 10,
+    AuthKind auth = AuthKind.parent,
+  }) async {
+    final Object? data = await _api.get(
+      '/v1/children/$childId/practice/suggestions',
+      query: <String, dynamic>{'limit': limit},
+      auth: auth,
+    );
+    return parseList(data, PracticeSuggestion.fromJson);
   }
 }

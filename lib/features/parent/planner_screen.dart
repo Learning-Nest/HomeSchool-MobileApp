@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/core/dates.dart';
+import 'package:homeschooling/features/common/managed_banner.dart';
 import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/parent/parent_scaffold.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/features/common/subject_emoji.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/plan.dart';
+import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/parent_view_providers.dart';
 import 'package:homeschooling/state/plan_providers.dart';
 import 'package:homeschooling/strings.dart';
@@ -28,6 +30,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     final Child? child = ref.watch(parentViewedChildProvider);
     final WeekPlanState week = ref.watch(weekPlanProvider);
     final DateTime weekStart = weekStartOf(_selectedDay);
+    final bool system = ref.watch(familyProvider.select((FamilyState f) => f.isSystemPlan));
 
     if (child != null && (_loadedForChildId != child.id || _loadedWeek != weekStart)) {
       _loadedForChildId = child.id;
@@ -42,6 +45,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           ? const EmptyView(message: Str.emptyGeneric, icon: Icons.face_outlined)
           : Column(
               children: <Widget>[
+                if (system) const ManagedBanner(),
                 _WeekHeader(
                   weekStart: weekStart,
                   onPrev: () => _goToWeek(addDays(weekStart, -7)),
@@ -62,7 +66,12 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                               week.error!,
                               onRetry: () => ref.read(weekPlanProvider.notifier).loadWeek(child.id, _selectedDay),
                             )
-                          : _DayList(day: _selectedDay, items: week.itemsOn(_selectedDay), weekIsEmpty: week.items.isEmpty),
+                          : _DayList(
+                              day: _selectedDay,
+                              items: week.itemsOn(_selectedDay),
+                              weekIsEmpty: week.items.isEmpty,
+                              system: system,
+                            ),
                 ),
               ],
             ),
@@ -155,11 +164,14 @@ class _WeekStrip extends StatelessWidget {
 
 /// The plan for one day. Remove-only: adding happens in the Activity library.
 class _DayList extends ConsumerWidget {
-  const _DayList({required this.day, required this.items, required this.weekIsEmpty});
+  const _DayList({required this.day, required this.items, required this.weekIsEmpty, required this.system});
 
   final DateTime day;
   final List<PlanItem> items;
   final bool weekIsEmpty;
+
+  /// LearnNest plans the days: only practice a family added can be taken off the plan by hand.
+  final bool system;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,12 +179,14 @@ class _DayList extends ConsumerWidget {
       return EmptyView(
         message: weekIsEmpty ? Str.plannerEmptyWeek : Str.plannerEmptyDay,
         icon: Icons.event_available_outlined,
-        action: FilledButton.icon(
-          key: const ValueKey<String>('planner-open-library'),
-          onPressed: () => context.go('/parent/catalogue'),
-          icon: const Icon(Icons.menu_book_outlined),
-          label: const Text(Str.plannerOpenLibrary),
-        ),
+        action: system
+            ? null
+            : FilledButton.icon(
+                key: const ValueKey<String>('planner-open-library'),
+                onPressed: () => context.go('/parent/catalogue'),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text(Str.plannerOpenLibrary),
+              ),
       );
     }
     return ListView.builder(
@@ -180,19 +194,22 @@ class _DayList extends ConsumerWidget {
       itemCount: items.length,
       itemBuilder: (BuildContext context, int index) {
         final PlanItem item = items[index];
+        final bool removable = item.canDelete && (!system || item.isPractice);
         return Card(
           child: ListTile(
             leading: Text(subjectEmoji(item.activity.subjectCode), style: const TextStyle(fontSize: 28)),
             title: Text(item.activity.title),
-            subtitle: Text('${item.activity.durationMin} min · ${Str.planStatus(item.status)}'),
-            trailing: item.canDelete
+            subtitle: Text(
+              '${item.activity.durationMin} min · ${Str.planStatus(item.status)}${item.isPractice ? ' · ${Str.practiceTag}' : ''}',
+            ),
+            trailing: removable
                 ? IconButton(
                     key: ValueKey<String>('planner-remove-${item.id}'),
                     icon: const Icon(Icons.delete_outline),
                     tooltip: Str.plannerRemove,
                     onPressed: () => _remove(context, ref, item),
                   )
-                : Tooltip(message: Str.plannerCannotRemove, child: Icon(item.isCompleted ? Icons.check_circle : Icons.lock_outline)),
+                : Tooltip(message: system && !item.isCompleted ? Str.managedByLearnNest : Str.plannerCannotRemove, child: Icon(item.isCompleted ? Icons.check_circle : Icons.lock_outline)),
           ),
         );
       },

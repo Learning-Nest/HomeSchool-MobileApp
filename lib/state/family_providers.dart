@@ -11,12 +11,19 @@ class FamilyState {
     this.consents = const <ConsentRecord>[],
     this.loading = false,
     this.error,
+    this.planMode = 'parent',
   });
 
   final List<Child> children;
   final List<ConsentRecord> consents;
   final bool loading;
   final ApiException? error;
+
+  /// `parent` (the parent plans the activities) or `system` (LearnNest releases them every day).
+  final String planMode;
+
+  /// In this mode parents watch and grade; they no longer add activities, move them or choose textbooks.
+  bool get isSystemPlan => planMode == 'system';
 
   bool consentGranted(String purpose) => consents.any((ConsentRecord c) => c.purpose == purpose && c.granted);
 
@@ -26,12 +33,14 @@ class FamilyState {
     bool? loading,
     ApiException? error,
     bool clearError = false,
+    String? planMode,
   }) {
     return FamilyState(
       children: children ?? this.children,
       consents: consents ?? this.consents,
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
+      planMode: planMode ?? this.planMode,
     );
   }
 }
@@ -60,9 +69,20 @@ class FamilyNotifier extends Notifier<FamilyState> {
     try {
       final List<Child> children = await _env.familyRepository.listChildren(familyId);
       final List<ConsentRecord> consents = await _env.familyRepository.consents(familyId);
-      state = state.copyWith(children: children, consents: consents, loading: false);
+      final String planMode = await _planMode(familyId);
+      state = state.copyWith(children: children, consents: consents, loading: false, planMode: planMode);
     } on ApiException catch (e) {
       state = state.copyWith(loading: false, error: e);
+    }
+  }
+
+  /// Not worth failing the whole refresh for: if the mode cannot be read the app behaves as in `parent` mode, and
+  /// the server still refuses a parent who plans by hand in `system` mode (`plan_managed`).
+  Future<String> _planMode(String familyId) async {
+    try {
+      return await _env.familyRepository.planMode(familyId);
+    } catch (_) {
+      return state.planMode;
     }
   }
 

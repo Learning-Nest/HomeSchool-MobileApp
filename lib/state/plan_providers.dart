@@ -48,18 +48,7 @@ class TodayNotifier extends Notifier<TodayState> {
     state = state.copyWith(
       items: <PlanItem>[
         for (final PlanItem i in state.items)
-          if (i.id == planItemId)
-            PlanItem(
-              id: i.id,
-              childId: i.childId,
-              activity: i.activity,
-              scheduledDate: i.scheduledDate,
-              position: i.position,
-              status: 'completed',
-              version: i.version,
-            )
-          else
-            i,
+          if (i.id == planItemId) i.copyWith(status: 'completed') else i,
       ],
     );
   }

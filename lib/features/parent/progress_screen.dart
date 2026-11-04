@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/parent/parent_scaffold.dart';
+import 'package:homeschooling/features/results/results_tab.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/curriculum.dart';
 import 'package:homeschooling/models/progress.dart';
@@ -35,7 +36,39 @@ class ProgressScreen extends ConsumerWidget {
             ],
       body: child == null
           ? const EmptyView(message: Str.emptyGeneric, icon: Icons.face_outlined)
-          : _MasteryList(child: child),
+          : _ProgressTabs(child: child),
+    );
+  }
+}
+
+/// Skills (what the child has mastered) next to Results (how the activities went, with practice again).
+class _ProgressTabs extends StatelessWidget {
+  const _ProgressTabs({required this.child});
+
+  final Child child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: <Widget>[
+          const TabBar(
+            tabs: <Widget>[
+              Tab(key: ValueKey<String>('progress-tab-skills'), text: Str.resultsSkillsTab),
+              Tab(key: ValueKey<String>('progress-tab-results'), text: Str.resultsResultsTab),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: <Widget>[
+                _MasteryList(child: child),
+                ResultsView(key: ValueKey<String>('results-${child.id}'), childId: child.id),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

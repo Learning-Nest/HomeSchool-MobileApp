@@ -362,6 +362,144 @@ class Str {
   static String scoreLabel(double score) => 'Best score ${(score * 100).round()}%';
   static String passScoreNote(double pass) => 'An activity counts as finished when it is done with a score of ${(pass * 100).round()}% or more.';
 
+  // ---- Daily activities chosen by LearnNest ----
+  static const String childBoardLabel = 'Board';
+  static const String childGradeLabel = 'Class';
+  static const String childBoardAndClass = 'Choose both the board and the class, or neither.';
+  static const String childStandardHelp =
+      'LearnNest picks your child\'s daily activities from the textbooks of this board and class.';
+  static const String managedByLearnNest = 'LearnNest chooses your child\'s activities every day.';
+  static const String managedByLearnNestBody =
+      'You can see what was released, skip an activity when needed, and grade the ones that need a grown-up.';
+  static const String errorPlanManaged = 'LearnNest chooses the daily activities, so they cannot be planned by hand.';
+  static const String fromEarlier = 'From earlier';
+  static const String practiceTag = 'Practice';
+  static const String setStandardFirst = 'Choose the board and class in the child\'s profile so LearnNest can pick activities.';
+  static const String dailyPauseTitle = 'Pause new activities';
+  static const String dailyPauseBody = 'No new activities are released until the date you choose. What is already planned stays.';
+  static const String dailyPauseUntil = 'Pause until';
+  static const String dailyResume = 'Resume now';
+  static String dailyPausedUntil(String date) => 'Paused until $date';
+  static String dailyProgress(int done, int total) => '$done of $total done';
+  static String dailyMoreNeeded(int n) =>
+      n == 1 ? 'Finish 1 more to unlock new activities.' : 'Finish $n more to unlock new activities.';
+  static const String dailyUnlocked = 'Well done! New activities arrive with the next release.';
+
+  static String dailyReason(String reason) {
+    switch (reason) {
+      case 'below_threshold':
+        return 'Finish the activities you have to unlock new ones.';
+      case 'too_many_open':
+        return 'You have lots waiting. Finish a few, then new ones will come.';
+      case 'no_content':
+        return 'There is nothing new right now. Check back soon!';
+      case 'paused':
+        return 'New activities are paused for now. Enjoy your break!';
+      case 'not_a_school_day':
+        return 'No new activities today. See you on the next school day!';
+      case 'no_books':
+        return 'Ask a grown-up to choose your class so we can find your activities.';
+      default:
+        return noActivitiesToday;
+    }
+  }
+
+  // ---- Results and practice ----
+  static const String resultsTitle = 'Results';
+  static const String resultsSkillsTab = 'Skills';
+  static const String resultsResultsTab = 'Results';
+  static const String myResults = 'My results';
+  static const String resultsViewBy = 'View by';
+  static const String resultsBySubject = 'Subject';
+  static const String resultsBySubjectWeek = 'Subject + week';
+  static const String resultsByWeek = 'Week';
+  static const String resultsByMonth = 'Month';
+  static const String resultsByLesson = 'Lesson';
+  static const String resultsBySkill = 'Skill';
+  static const String resultsEmpty = 'No finished activities yet. Results show up here after the first one.';
+  static const String resultsEmptyKid = 'Finish an activity and your stars will show up here!';
+  static const String resultsLast8Weeks = 'Last 8 weeks';
+  static const String resultsNoScore = 'Not scored';
+  static const String resultsOther = 'Other';
+  static const String resultsAttempts = 'Attempts';
+  static const String resultsFirst = 'First';
+  static const String resultsLatest = 'Latest';
+  static const String resultsBest = 'Best';
+  static const String resultsNeedsAttention = 'Needs practice';
+  static const String resultsWaitingReview = 'Waiting for review';
+  static const String resultsPassed = 'Done well';
+  static const String resultsAttempted = 'Keep practising';
+  static const String resultsUnscored = 'Done';
+  static const String resultsNoActivities = 'No activities here.';
+  static const String resultsAttemptsTitle = 'Attempts';
+  static const String resultsAttemptTitle = 'How it went';
+  static const String resultsYourAnswer = 'Your answer';
+  static const String resultsChildAnswer = 'Answer';
+  static const String resultsCorrectAnswer = 'Correct answer';
+  static const String resultsRight = 'Right';
+  static const String resultsWrong = 'Not yet';
+  static const String resultsGradeThis = 'Waiting for a grown-up to grade';
+  static const String resultsReviewedScore = 'With the grown-up\'s grading';
+  static const String resultsAutoScore = 'Scored by the app';
+  static const String resultsOnlyAttention = 'Show only what needs practice';
+  static const String practiceAgain = 'Practise again';
+  static const String practiceSelected = 'Practise selected';
+  static const String practiceNeedsAttention = 'Practise what needs work';
+  static const String practiceTitle = 'Add to the plan for practice';
+  static const String practiceWhen = 'Which day?';
+  static const String practiceAddCta = 'Add to the plan';
+  static const String practiceNothingToAdd = 'Nothing was added.';
+  static const String practiceSuggestions = 'Worth practising';
+  static String practiceAdded(int n) => n == 1 ? 'Added 1 activity to the plan.' : 'Added $n activities to the plan.';
+  static const String practiceViewToday = 'See today';
+
+  static String practiceSkipReason(String reason) {
+    switch (reason) {
+      case 'cooldown':
+        return 'finished too recently, try again tomorrow';
+      case 'already_open':
+        return 'already in the plan';
+      case 'cap_reached':
+        return 'too much practice waiting already';
+      case 'daily_limit':
+        return 'enough practice for today';
+      case 'not_published':
+        return 'no longer available';
+      default:
+        return 'cannot be practised';
+    }
+  }
+
+  static String suggestionReason(String reason) {
+    switch (reason) {
+      case 'weak_skill':
+        return 'Builds a skill that needs work';
+      case 'same_lesson':
+        return 'Same lesson';
+      default:
+        return 'Scored below the pass mark';
+    }
+  }
+
+  static String scorePercent(double score) => '${(score * 100).round()}%';
+  static String weekOf(String range) => 'Week of $range';
+  static String activitiesCount(int n) => n == 1 ? '1 activity' : '$n activities';
+  static String attemptsCount(int n) => n == 1 ? '1 try' : '$n tries';
+  static String minutesLabel(int n) => '$n min';
+  static String starsLabel(int n) => n == 1 ? '1 star' : '$n stars';
+  static String trendLabel(String? trend) {
+    switch (trend) {
+      case 'up':
+        return 'Better than before';
+      case 'down':
+        return 'Lower than before';
+      case 'flat':
+        return 'About the same';
+      default:
+        return '';
+    }
+  }
+
   // ---- Update gate ----
   static const String updateRequiredTitle = 'Update required';
   static const String updateRequiredBody =
