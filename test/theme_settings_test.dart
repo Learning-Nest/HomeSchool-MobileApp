@@ -10,7 +10,7 @@ void main() {
   test('every theme has a unique id and the defaults exist', () {
     final Set<String> ids = kThemeOptions.map((ThemeOption o) => o.id).toSet();
     expect(ids.length, kThemeOptions.length);
-    expect(ids, containsAll(<String>['space', 'jungle', 'candy']));
+    expect(ids, containsAll(<String>['space', 'jungle', 'candy', 'ocean', 'dinosaur', 'farm']));
     expect(ids, contains(kDefaultChildThemeId));
     expect(ids, contains(kDefaultParentThemeId));
   });

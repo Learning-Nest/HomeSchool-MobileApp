@@ -55,7 +55,7 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
           decoration: BoxDecoration(
             color: p.paper,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: p.tile(2), width: 4),
+            border: Border.all(color: kTileBorder, width: 4),
           ),
           child: Text(
             _text.isEmpty ? Str.numericPlaceholder : _text,
@@ -76,8 +76,11 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
           children: <Widget>[
             for (int i = 0; i < keys.length; i++)
               Material(
-                color: keys[i] == 'back' ? p.paper : p.tile(i),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                color: p.paper,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: kTileBorder, width: 3),
+                ),
                 child: InkWell(
                   key: Key('pad-${keys[i]}'),
                   customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

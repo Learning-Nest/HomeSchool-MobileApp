@@ -13,6 +13,8 @@ class ThemeOption {
     required this.backdropBottom,
     required this.scatter,
     required this.tiles,
+    required this.accent,
+    required this.strong,
     required this.mascot,
     required this.cheer,
   });
@@ -40,7 +42,13 @@ class ThemeOption {
   /// Bright colours for answer tiles, cards and progress segments, cycled in order.
   final List<Color> tiles;
 
-  /// Character shown on the finish screen.
+  /// Main button and selected-answer fill. Dark text must be readable on it.
+  final Color accent;
+
+  /// Progress bar fill: stands out against this theme's backdrop.
+  final Color strong;
+
+  /// Character shown on the progress bar and finish screen.
   final String mascot;
 
   /// Cheer shown on the finish screen.
@@ -57,6 +65,8 @@ const ThemeOption kSpaceTheme = ThemeOption(
   backdropBottom: Color(0xFF2A1B6B),
   scatter: <String>['⭐', '🪐', '🚀', '🌙', '✨', '☄️'],
   tiles: <Color>[Color(0xFFFFC857), Color(0xFFFF7AA2), Color(0xFF4DD0E1), Color(0xFF9CCC65), Color(0xFFFF8A50)],
+  accent: Color(0xFFFFC857),
+  strong: Color(0xFFFFC857),
   mascot: '🚀',
   cheer: 'Blast off! Great work!',
 );
@@ -71,6 +81,8 @@ const ThemeOption kJungleTheme = ThemeOption(
   backdropBottom: Color(0xFFB9E5A1),
   scatter: <String>['🌿', '🦜', '🐒', '🍃', '🦋', '🌴'],
   tiles: <Color>[Color(0xFFFFD54F), Color(0xFFFF8A65), Color(0xFF4DB6AC), Color(0xFFAED581), Color(0xFFBA68C8)],
+  accent: Color(0xFFFFD54F),
+  strong: Color(0xFF1F6B38),
   mascot: '🦁',
   cheer: 'Roar! Great work!',
 );
@@ -85,12 +97,69 @@ const ThemeOption kCandyTheme = ThemeOption(
   backdropBottom: Color(0xFFDDEBFF),
   scatter: <String>['🍭', '🌈', '🍬', '🧁', '🎈', '🦄'],
   tiles: <Color>[Color(0xFFFF80AB), Color(0xFF82B1FF), Color(0xFFFFD180), Color(0xFFB388FF), Color(0xFF80E5C4)],
+  accent: Color(0xFFFF80AB),
+  strong: Color(0xFFB0155F),
   mascot: '🦄',
   cheer: 'Sweet! Great work!',
 );
 
+const ThemeOption kOceanTheme = ThemeOption(
+  id: 'ocean',
+  name: 'Ocean friends',
+  emoji: '🐠',
+  seed: Color(0xFF00869E),
+  dark: true,
+  backdropTop: Color(0xFF032238),
+  backdropBottom: Color(0xFF0A4A6E),
+  scatter: <String>['🐠', '🐙', '🐚', '🫧', '🐳', '🦀'],
+  tiles: <Color>[Color(0xFF5FE0E8), Color(0xFFFFD54F), Color(0xFFFF8A80), Color(0xFFA5D6A7), Color(0xFFB39DDB)],
+  accent: Color(0xFF5FE0E8),
+  strong: Color(0xFF5FE0E8),
+  mascot: '🐠',
+  cheer: 'Splash! Great work!',
+);
+
+const ThemeOption kDinosaurTheme = ThemeOption(
+  id: 'dinosaur',
+  name: 'Dinosaur land',
+  emoji: '🦕',
+  seed: Color(0xFF2F6B3A),
+  dark: false,
+  backdropTop: Color(0xFFFFF6DE),
+  backdropBottom: Color(0xFFF4D9A4),
+  scatter: <String>['🦕', '🌋', '🥚', '🌿', '🦖', '🦴'],
+  tiles: <Color>[Color(0xFFFFB74D), Color(0xFFAED581), Color(0xFFFF8A65), Color(0xFF4DB6AC), Color(0xFFFFD54F)],
+  accent: Color(0xFFFFB74D),
+  strong: Color(0xFF2F6B3A),
+  mascot: '🦕',
+  cheer: 'Stomp! Great work!',
+);
+
+const ThemeOption kFarmTheme = ThemeOption(
+  id: 'farm',
+  name: 'Farm day',
+  emoji: '🐮',
+  seed: Color(0xFFA5381A),
+  dark: false,
+  backdropTop: Color(0xFFE3F4FF),
+  backdropBottom: Color(0xFFCDEBB0),
+  scatter: <String>['🐮', '🐔', '🌻', '🚜', '🐷', '🌽'],
+  tiles: <Color>[Color(0xFFFF9E7A), Color(0xFFFFD54F), Color(0xFF81D4FA), Color(0xFFAED581), Color(0xFFF48FB1)],
+  accent: Color(0xFFFF9E7A),
+  strong: Color(0xFFA5381A),
+  mascot: '🐮',
+  cheer: 'Yee-haw! Great work!',
+);
+
 /// Every theme the picker offers, in display order. Add new themes here.
-const List<ThemeOption> kThemeOptions = <ThemeOption>[kSpaceTheme, kJungleTheme, kCandyTheme];
+const List<ThemeOption> kThemeOptions = <ThemeOption>[
+  kSpaceTheme,
+  kJungleTheme,
+  kCandyTheme,
+  kOceanTheme,
+  kDinosaurTheme,
+  kFarmTheme,
+];
 
 /// Theme used on child screens until a child picks one.
 const String kDefaultChildThemeId = 'space';

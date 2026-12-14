@@ -49,6 +49,10 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(120, 60),
+          backgroundColor: option.accent,
+          foregroundColor: tileText,
+          disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.18),
+          disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.75),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
@@ -74,6 +78,8 @@ class AppTheme {
           paper: const Color(0xFFF7F7FF),
           mascot: option.mascot,
           cheer: option.cheer,
+          accent: option.accent,
+          strong: option.strong,
         ),
       ],
     );

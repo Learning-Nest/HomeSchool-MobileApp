@@ -10,6 +10,8 @@ class KidPalette extends ThemeExtension<KidPalette> {
     required this.paper,
     required this.mascot,
     required this.cheer,
+    this.accent = const Color(0xFFFFC857),
+    this.strong = const Color(0xFF5B4BD6),
   });
 
   final List<Color> tiles;
@@ -21,6 +23,12 @@ class KidPalette extends ThemeExtension<KidPalette> {
   final Color paper;
   final String mascot;
   final String cheer;
+
+  /// Selected-answer and main-button fill.
+  final Color accent;
+
+  /// Progress bar fill, drawn on the backdrop.
+  final Color strong;
 
   Color tile(int index) => tiles[index % tiles.length];
 
@@ -35,13 +43,15 @@ class KidPalette extends ThemeExtension<KidPalette> {
   static KidPalette of(BuildContext context) => Theme.of(context).extension<KidPalette>() ?? fallback;
 
   @override
-  KidPalette copyWith({List<Color>? tiles, Color? tileText, Color? paper, String? mascot, String? cheer}) {
+  KidPalette copyWith({List<Color>? tiles, Color? tileText, Color? paper, String? mascot, String? cheer, Color? accent, Color? strong}) {
     return KidPalette(
       tiles: tiles ?? this.tiles,
       tileText: tileText ?? this.tileText,
       paper: paper ?? this.paper,
       mascot: mascot ?? this.mascot,
       cheer: cheer ?? this.cheer,
+      accent: accent ?? this.accent,
+      strong: strong ?? this.strong,
     );
   }
 

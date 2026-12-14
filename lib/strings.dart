@@ -198,6 +198,7 @@ class Str {
   static const String numberPadBackspace = 'Delete last digit';
   static const String shortTextHint = 'Type your answer';
   static const String resultTitle = 'Great work!';
+  static const String resultStarsSoon = 'Your stars will come soon.';
   static const String resultReviewPending = 'A grown-up will look at this with you soon.';
 
   // ---- Parent: dashboard ----

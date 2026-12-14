@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -96,7 +98,16 @@ class PlayerScreen extends ConsumerWidget {
       child: ChildThemed(
         child: Scaffold(
         appBar: AppBar(
-          title: Text('${Str.stepOfLabel} ${state.stepIndex + 1}/${steps.length}'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded, size: 30),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          titleSpacing: 0,
+          title: Padding(
+            padding: EdgeInsets.only(right: step.hint == null ? 56 : 0),
+            child: _StepProgress(current: state.stepIndex, total: steps.length),
+          ),
           actions: <Widget>[
             if (step.hint != null)
               IconButton(
@@ -111,8 +122,6 @@ class PlayerScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Column(
               children: <Widget>[
-                _StepProgress(current: state.stepIndex, total: steps.length),
-                const SizedBox(height: 16),
                 Expanded(
                   child: Card(
                     margin: EdgeInsets.zero,
@@ -124,12 +133,12 @@ class PlayerScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SwitchListTile(
+                CheckboxListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
                   value: state.parentAssist,
-                  title: const Text(Str.grownUpHelped),
-                  onChanged: (bool v) => ref.read(playerProvider.notifier).setParentAssist(v),
+                  title: const Text(Str.grownUpHelped, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  onChanged: (bool? v) => ref.read(playerProvider.notifier).setParentAssist(v ?? false),
                 ),
                 Row(
                   children: <Widget>[
@@ -156,7 +165,7 @@ class PlayerScreen extends ConsumerWidget {
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                child: CircularProgressIndicator(strokeWidth: 2.5),
                               )
                             : Text(isLast ? Str.playerSubmit : Str.next),
                       ),
@@ -245,7 +254,7 @@ class PlayerScreen extends ConsumerWidget {
   }
 }
 
-/// Rounded segments, one per step: done ones are filled, the current one is highlighted.
+/// A track that fills as steps are done, with the theme's mascot riding at the front.
 class _StepProgress extends StatelessWidget {
   const _StepProgress({required this.current, required this.total});
 
@@ -256,21 +265,59 @@ class _StepProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final KidPalette p = KidPalette.of(context);
     final Color off = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.18);
-    return Row(
-      children: <Widget>[
-        for (int i = 0; i < total; i++)
-          Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              height: i == current ? 14 : 10,
-              decoration: BoxDecoration(
-                color: i <= current ? p.tile(i) : off,
-                borderRadius: BorderRadius.circular(8),
+    final double done = ((current + 1) / total).clamp(0.0, 1.0);
+    const double rider = 40;
+    const Duration speed = Duration(milliseconds: 350);
+    return Semantics(
+      label: '${Str.stepOfLabel} ${current + 1}/$total',
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double width = constraints.maxWidth;
+            final double left = (width * done - rider / 2).clamp(0.0, math.max(0.0, width - rider));
+            return SizedBox(
+              height: 48,
+              child: Stack(
+                children: <Widget>[
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 19,
+                    height: 10,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: off, borderRadius: BorderRadius.circular(5)),
+                    ),
+                  ),
+                  AnimatedPositioned(
+                    duration: speed,
+                    left: 0,
+                    top: 19,
+                    height: 10,
+                    width: width * done,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: p.strong, borderRadius: BorderRadius.circular(5)),
+                    ),
+                  ),
+                  AnimatedPositioned(
+                    duration: speed,
+                    left: left,
+                    top: 0,
+                    width: rider,
+                    height: 48,
+                    child: Center(
+                      // The rocket emoji points up and to the right; turn it to point along the track.
+                      child: Transform.rotate(
+                        angle: p.mascot == '🚀' ? math.pi / 4 : 0,
+                        child: Text(p.mascot, style: const TextStyle(fontSize: 28)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
-      ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -293,12 +340,20 @@ class _CompletionView extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(p.mascot, style: const TextStyle(fontSize: 96)),
-                const SizedBox(height: 8),
-                Text(p.cheer, textAlign: TextAlign.center, style: text.headlineMedium),
                 if (score != null) ...<Widget>[
-                  const SizedBox(height: 12),
                   _Stars(score: score),
+                  const SizedBox(height: 16),
+                ],
+                Text(p.mascot, style: const TextStyle(fontSize: 140)),
+                const SizedBox(height: 16),
+                Text(
+                  p.cheer,
+                  textAlign: TextAlign.center,
+                  style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w900),
+                ),
+                if (score == null && state.queuedOffline) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Text(Str.resultStarsSoon, textAlign: TextAlign.center, style: text.titleMedium),
                 ],
                 if (state.result != null && state.result!.needsReview.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 12),
@@ -335,7 +390,8 @@ class _CompletionView extends ConsumerWidget {
   }
 }
 
-/// Three stars; how many are lit follows the score. Never shows a percentage or a "wrong" message to a child.
+/// Three stars that pop in, the middle one biggest; how many are lit follows the score. Never shows a
+/// percentage or a "wrong" message to a child.
 class _Stars extends StatelessWidget {
   const _Stars({required this.score});
 
@@ -344,13 +400,27 @@ class _Stars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int lit = score >= 0.8 ? 3 : (score >= 0.5 ? 2 : 1);
-    return Row(
-      key: const ValueKey<String>('result-stars'),
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int i = 0; i < 3; i++)
-          Icon(i < lit ? Icons.star_rounded : Icons.star_outline_rounded, size: 52, color: i < lit ? Colors.amber : Colors.white54),
-      ],
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    // Amber is too faint on the light backdrops, so those get a deeper gold.
+    final Color gold = scheme.brightness == Brightness.dark ? Colors.amber : const Color(0xFFC77700);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.3, end: 1),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.elasticOut,
+      builder: (BuildContext context, double scale, Widget? child) => Transform.scale(scale: scale, child: child),
+      child: Row(
+        key: const ValueKey<String>('result-stars'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          for (int i = 0; i < 3; i++)
+            Icon(
+              i < lit ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: i == 1 ? 108 : 76,
+              color: i < lit ? gold : scheme.onSurface.withValues(alpha: 0.4),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -31,18 +31,12 @@ class MultiChoiceStepView extends StatelessWidget {
         const SizedBox(height: 4),
         const KidHint(Str.multiChoiceHint),
         const SizedBox(height: 16),
-        for (int i = 0; i < step.options.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: KidChoiceButton(
-              label: step.options[i].label,
-              image: step.options[i].image,
-              index: i,
-              multi: true,
-              selected: answer.contains(step.options[i].id),
-              onTap: () => _toggle(step.options[i].id),
-            ),
-          ),
+        KidChoiceOptions(
+          options: step.options,
+          multi: true,
+          isSelected: answer.contains,
+          onTap: _toggle,
+        ),
       ],
     );
   }
