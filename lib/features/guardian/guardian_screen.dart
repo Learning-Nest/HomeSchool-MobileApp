@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/core/validators.dart';
 import 'package:homeschooling/features/common/state_views.dart';
+import 'package:homeschooling/models/billing.dart';
 import 'package:homeschooling/models/remote_config.dart';
+import 'package:homeschooling/state/billing_providers.dart';
 import 'package:homeschooling/state/config_providers.dart';
 import 'package:homeschooling/state/guardian_providers.dart';
 import 'package:homeschooling/strings.dart';
@@ -64,6 +66,11 @@ class _GuardianScreenState extends ConsumerState<GuardianScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               const Text(Str.guardianIntro),
+              if (ref.watch(billingStatusProvider).value case final BillingStatus b when b.enforced && b.trialEligible)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(Str.billingTrialOffer(b.trialDays)),
+                ),
               const SizedBox(height: 20),
               if (guardian.step == GuardianStep.enterPhone) ..._phoneStep(guardian),
               if (guardian.step == GuardianStep.enterCode) ..._codeStep(guardian, config),

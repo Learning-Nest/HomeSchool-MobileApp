@@ -1,5 +1,5 @@
 /// Keep in sync with `version:` in pubspec.yaml (test/app_version_test.dart checks it).
-const String kAppVersion = '0.1.0';
+const String kAppVersion = '0.2.0';
 
 /// Compares dotted numeric versions: "1.2.10" is greater than "1.2.9".
 /// Build metadata ("+3") and pre-release suffixes ("-beta") are ignored; non-numeric parts count as 0.

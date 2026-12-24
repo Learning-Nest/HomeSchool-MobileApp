@@ -307,6 +307,51 @@ class Str {
   static const String reviewsIntro = 'Rate how your child did on the steps a grown-up needs to check.';
   static const String reviewSubmit = 'Save review';
 
+  // ---- Parent: plan and billing ----
+  static const String billingTitle = 'Plan and billing';
+  static const String billingNoAutoRenew =
+      'Plans are paid once and never renew by themselves. Buying early adds the time to what you have left.';
+  static const String billingFooter =
+      'Payments are handled by Google Play. One plan covers up to 4 children. If your plan ends, past work and '
+      'results stay available.';
+  static const String billingBuy = 'Buy';
+  static const String billingStartTrial = 'Verify mobile number';
+  static String billingTrialOffer(int days) => 'Verify your mobile number by text message to start a $days-day free trial.';
+  static String billingEndsOn(String date) => 'Ends: $date';
+  static String billingPlanName(int months) {
+    if (months == 0) return 'Plan';
+    return months == 1 ? '1 month' : '$months months';
+  }
+
+  static String billingSummary(String state, int? daysLeft) {
+    final String left = daysLeft == null ? '' : (daysLeft == 1 ? '1 day left' : '$daysLeft days left');
+    switch (state) {
+      case 'trial':
+        return 'Free trial: $left';
+      case 'comp':
+        return 'Free access: $left';
+      case 'active':
+        return 'Plan active: $left';
+      case 'grace':
+        return 'Your plan has ended. Renew within a few days to avoid a pause.';
+      default:
+        return 'New activities are paused. Choose a plan to continue.';
+    }
+  }
+
+  static String billingNotice(String notice) {
+    switch (notice) {
+      case 'pending':
+        return 'Your payment is pending. The plan starts once Google Play confirms it.';
+      case 'done':
+        return 'Thank you. Your plan is updated.';
+      case 'failed':
+        return 'The purchase did not go through. You have not been charged twice; please try again.';
+      default:
+        return 'Plans cannot be loaded from Google Play right now.';
+    }
+  }
+
   // ---- Parent: settings ----
   static const String settingsTitle = 'Settings';
   static const String settingsConsents = 'Privacy and consent';
@@ -372,6 +417,11 @@ class Str {
   static const String managedByLearnNest = 'LearnNest chooses your child\'s activities every day.';
   static const String managedByLearnNestBody =
       'You can see what was released, skip an activity when needed, and grade the ones that need a grown-up.';
+  // Shown in parent and child mode alike, so no prices and no buy wording.
+  static const String errorSubscriptionRequired = 'New activities are paused. A parent can check the plan in Settings.';
+  static const String errorChildLimit = 'Your plan covers up to 4 children.';
+  static const String errorPurchaseInvalid = 'This purchase could not be verified for this account.';
+  static const String errorBillingUnavailable = 'Payments cannot be checked right now. Please try again later.';
   static const String errorPlanManaged = 'LearnNest chooses the daily activities, so they cannot be planned by hand.';
   static const String fromEarlier = 'From earlier';
   static const String practiceTag = 'Practice';
@@ -388,6 +438,8 @@ class Str {
 
   static String dailyReason(String reason) {
     switch (reason) {
+      case 'subscription_required':
+        return 'New activities are paused. Ask a parent.';
       case 'below_threshold':
         return 'Finish the activities you have to unlock new ones.';
       case 'too_many_open':

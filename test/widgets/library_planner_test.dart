@@ -8,6 +8,7 @@ import 'package:homeschooling/features/parent/planner_screen.dart';
 import 'package:homeschooling/models/activity.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/plan.dart';
+import 'package:homeschooling/state/billing_providers.dart';
 import 'package:homeschooling/state/environment.dart';
 import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/plan_providers.dart';
@@ -170,6 +171,8 @@ void main() {
           overrides: <Override>[
             familyProvider.overrideWith(() => _FakeFamily(<Child>[kid('k1', 'Mia')])),
             weekPlanProvider.overrideWith(() => fake),
+            // The parent screens' billing banner needs a signed-in app; these tests have none.
+            billingStatusProvider.overrideWith((Ref ref) async => null),
           ],
           child: const MaterialApp(home: PlannerScreen()),
         ),

@@ -32,6 +32,14 @@ String errorText(ApiException e) {
       return Str.errorDeliveryFailed;
     case 'plan_managed':
       return Str.errorPlanManaged;
+    case 'subscription_required':
+      return Str.errorSubscriptionRequired;
+    case 'child_limit_reached':
+      return Str.errorChildLimit;
+    case 'purchase_invalid':
+      return Str.errorPurchaseInvalid;
+    case 'billing_unavailable':
+      return Str.errorBillingUnavailable;
     default:
       return Str.errorGeneric;
   }

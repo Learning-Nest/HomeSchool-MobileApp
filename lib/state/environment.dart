@@ -8,6 +8,7 @@ import 'package:homeschooling/core/pending_queue.dart';
 import 'package:homeschooling/core/prefs_storage.dart';
 import 'package:homeschooling/core/secure_store.dart';
 import 'package:homeschooling/data/auth_repository.dart';
+import 'package:homeschooling/data/billing_repository.dart';
 import 'package:homeschooling/data/catalogue_repository.dart';
 import 'package:homeschooling/data/children_repository.dart';
 import 'package:homeschooling/data/config_repository.dart';
@@ -42,8 +43,11 @@ class AppEnvironment {
     required this.configRepository,
     required this.sessionRepository,
     required this.textbookRepository,
+    this.billingRepository,
   });
 
+  /// Optional so tests that are not about billing need not supply one.
+  final BillingRepository? billingRepository;
   final SecureKeyValue secureStore;
   final TokenManager tokenManager;
   final PendingQueue pendingQueue;
@@ -115,6 +119,7 @@ class AppEnvironment {
       pinRepository: PinRepository(authedApi),
       configRepository: ConfigRepository(plainApi),
       sessionRepository: SessionRepository(authedApi),
+      billingRepository: BillingRepository(authedApi),
       textbookRepository: TextbookRepository(authedApi),
     );
     return env;

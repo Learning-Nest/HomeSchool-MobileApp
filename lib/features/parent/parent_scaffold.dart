@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:homeschooling/features/common/billing_banner.dart';
 import 'package:homeschooling/features/common/theme_picker.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/state/family_providers.dart';
@@ -75,7 +76,7 @@ class ParentScaffold extends ConsumerWidget {
           ...?actions,
         ],
       ),
-      body: body,
+      body: Column(children: <Widget>[const BillingBanner(), Expanded(child: body)]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (int i) {

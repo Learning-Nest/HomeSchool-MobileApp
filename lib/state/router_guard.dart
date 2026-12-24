@@ -18,6 +18,8 @@ class Routes {
   static const String player = '/player';
   static const String parentDashboard = '/parent/dashboard';
 
+  static const String parentBilling = '/parent/billing';
+
   static String editChild(String childId) => '/profiles/edit/$childId';
 }
 

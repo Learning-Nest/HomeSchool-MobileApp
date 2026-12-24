@@ -6,6 +6,7 @@ import 'package:homeschooling/core/auth_tokens.dart';
 import 'package:homeschooling/features/child_home/child_home_screen.dart';
 import 'package:homeschooling/features/parent/parent_scaffold.dart';
 import 'package:homeschooling/models/child.dart';
+import 'package:homeschooling/state/billing_providers.dart';
 import 'package:homeschooling/state/child_mode_providers.dart';
 import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/plan_providers.dart';
@@ -85,6 +86,8 @@ void main() {
   testWidgets('a parent can pick a theme from the app bar on any parent screen', (WidgetTester tester) async {
     final ProviderContainer container = ProviderContainer(overrides: <Override>[
       familyProvider.overrideWith(_FakeFamily.new),
+      // The parent screens' billing banner needs a signed-in app; these tests have none.
+      billingStatusProvider.overrideWith((Ref ref) async => null),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(

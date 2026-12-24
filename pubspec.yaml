@@ -2,7 +2,7 @@ name: homeschooling
 description: HomeSchooling - an Android-first app for homeschooling families in India. Parents plan, children play, parents see progress.
 publish_to: none
 # Keep in sync with lib/core/app_version.dart (test/app_version_test.dart enforces it).
-version: 0.1.0+11
+version: 0.2.0+12
 
 environment:
   sdk: ^3.12.0
@@ -19,6 +19,8 @@ dependencies:
   uuid: ^4.6.0
   crypto: ^3.0.7
   path_provider: ^2.1.6
+  in_app_purchase: ^3.3.2
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:

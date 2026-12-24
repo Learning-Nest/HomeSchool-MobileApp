@@ -10,6 +10,7 @@ import 'package:homeschooling/features/pin/pin_set_screen.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/remote_config.dart';
 import 'package:homeschooling/state/auth_providers.dart';
+import 'package:homeschooling/state/billing_providers.dart';
 import 'package:homeschooling/state/config_providers.dart';
 import 'package:homeschooling/state/family_providers.dart';
 import 'package:homeschooling/state/parent_view_providers.dart';
@@ -56,6 +57,14 @@ class SettingsScreen extends ConsumerWidget {
       title: Str.settingsTitle,
       body: ListView(
         children: <Widget>[
+          if (ref.watch(billingStatusProvider).value?.enforced ?? false)
+            ListTile(
+              key: const ValueKey<String>('settings-billing'),
+              title: const Text(Str.billingTitle),
+              leading: const Icon(Icons.card_membership_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.parentBilling),
+            ),
           ListTile(title: const Text(Str.settingsAppVersion), subtitle: Text(kAppVersion)),
           if (!AppConfig.isProd)
             ListTile(

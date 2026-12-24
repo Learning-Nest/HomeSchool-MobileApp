@@ -14,6 +14,7 @@ import 'package:homeschooling/features/parent/dashboard_screen.dart';
 import 'package:homeschooling/features/parent/planner_screen.dart';
 import 'package:homeschooling/features/parent/progress_screen.dart';
 import 'package:homeschooling/features/parent/reviews_screen.dart';
+import 'package:homeschooling/features/parent/billing_screen.dart';
 import 'package:homeschooling/features/parent/settings_screen.dart';
 import 'package:homeschooling/features/parent/textbooks_screen.dart';
 import 'package:homeschooling/features/pin/pin_verify_screen.dart';
@@ -106,6 +107,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/parent/textbooks/:bookCode',
         builder: (BuildContext c, GoRouterState s) => TextbookPathScreen(bookCode: s.pathParameters['bookCode'] ?? ''),
       ),
+      GoRoute(path: Routes.parentBilling, builder: (BuildContext c, GoRouterState s) => const BillingScreen()),
       GoRoute(path: '/parent/settings', builder: (BuildContext c, GoRouterState s) => const SettingsScreen()),
     ],
     errorBuilder: (BuildContext c, GoRouterState s) =>
