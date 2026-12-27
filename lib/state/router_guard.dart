@@ -9,6 +9,7 @@ class Routes {
   static const String login = '/login';
   static const String signup = '/signup';
   static const String forgotPassword = '/forgot-password';
+  static const String forgotPasswordSms = '/forgot-password/sms';
   static const String changePassword = '/change-password';
   static const String profiles = '/profiles';
   static const String addChild = '/profiles/add';
@@ -49,7 +50,9 @@ String? computeRedirect({
 
   if (authStatus == AuthStatus.signedOut) {
     final bool onAuthScreen =
-        location == Routes.login || location == Routes.signup || location == Routes.forgotPassword;
+        location == Routes.login || location == Routes.signup ||
+        location == Routes.forgotPassword ||
+        location == Routes.forgotPasswordSms;
     return onAuthScreen ? null : Routes.login;
   }
 
@@ -63,6 +66,7 @@ String? computeRedirect({
       location == Routes.login ||
       location == Routes.signup ||
       location == Routes.forgotPassword ||
+      location == Routes.forgotPasswordSms ||
       location == Routes.changePassword ||
       location == Routes.updateRequired;
   if (onEntryScreen) {

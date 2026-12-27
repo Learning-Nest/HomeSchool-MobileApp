@@ -49,6 +49,31 @@ class AuthRepository {
     );
   }
 
+  /// Asks the server to text a reset code to the account's verified number. The answer is the same whether or not
+  /// the details matched. [devCode] is only filled by development servers.
+  Future<({String resetId, String? devCode})> startSmsReset({required String email, required String phone}) async {
+    final Object? data = await _plain.post(
+      '/v1/auth/forgot-password/sms',
+      body: <String, dynamic>{'email': email.trim(), 'phone': phone},
+      auth: AuthKind.none,
+    );
+    return parseObject(data, (Map<String, dynamic> json) {
+      final Object? id = json['reset_id'];
+      if (id is! String) throw const FormatException('reset_id missing');
+      final Object? dev = json['dev_code'];
+      return (resetId: id, devCode: dev is String ? dev : null);
+    });
+  }
+
+  /// Sets a new password with the texted code. Every device is signed out.
+  Future<void> confirmSmsReset({required String resetId, required String code, required String newPassword}) async {
+    await _plain.post(
+      '/v1/auth/reset-password/sms',
+      body: <String, dynamic>{'reset_id': resetId, 'code': code, 'new_password': newPassword},
+      auth: AuthKind.none,
+    );
+  }
+
   /// Sets a new password. [currentPassword] is the old password or the emailed temporary one. Every other
   /// session is signed out and a fresh token pair for this device comes back.
   Future<AuthResult> changePassword({required String currentPassword, required String newPassword}) async {

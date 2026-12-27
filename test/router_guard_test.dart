@@ -54,6 +54,7 @@ void main() {
   group('forgot password / temporary password', () {
     test('signed out can reach the forgot-password screen but not the change-password screen', () {
       expect(decide(authStatus: AuthStatus.signedOut, location: Routes.forgotPassword), isNull);
+      expect(decide(authStatus: AuthStatus.signedOut, location: Routes.forgotPasswordSms), isNull);
       expect(decide(authStatus: AuthStatus.signedOut, location: Routes.changePassword), Routes.login);
     });
 
