@@ -1,4 +1,4 @@
-# HomeSchooling — mobile app
+# LearnNest — mobile app
 
 Android-first Flutter app for homeschooling families. Parents plan and review; children play. This README
 covers everything to get from a clean Windows machine to a running app and a signed release build. For Play

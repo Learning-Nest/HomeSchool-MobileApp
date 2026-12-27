@@ -5,7 +5,7 @@ class Str {
   const Str._();
 
   // ---- Common ----
-  static const String appName = 'HomeSchooling';
+  static const String appName = 'LearnNest';
   static const String ok = 'OK';
   static const String cancel = 'Cancel';
   static const String save = 'Save';
@@ -556,5 +556,5 @@ class Str {
   // ---- Update gate ----
   static const String updateRequiredTitle = 'Update required';
   static const String updateRequiredBody =
-      'A new version of HomeSchooling is required to continue. Please update from the Play Store.';
+      'A new version of LearnNest is required to continue. Please update from the Play Store.';
 }
