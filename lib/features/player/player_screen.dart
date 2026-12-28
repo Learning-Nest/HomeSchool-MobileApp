@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/features/common/child_themed.dart';
 import 'package:homeschooling/features/common/state_views.dart';
+import 'package:homeschooling/features/player/answer_feedback.dart';
+import 'package:homeschooling/features/player/read_aloud.dart';
+import 'package:homeschooling/features/player/scenes/scene_step_view.dart';
 import 'package:homeschooling/features/player/step_views/capture_step_view.dart';
 import 'package:homeschooling/features/player/step_views/instruction_step_view.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
@@ -17,13 +20,18 @@ import 'package:homeschooling/features/player/step_views/sequence_order_step_vie
 import 'package:homeschooling/features/player/step_views/short_text_step_view.dart';
 import 'package:homeschooling/features/player/step_views/single_choice_step_view.dart';
 import 'package:homeschooling/features/player/step_views/timer_task_step_view.dart';
+import 'package:homeschooling/models/answer_check.dart';
+import 'package:homeschooling/models/scene.dart';
 import 'package:homeschooling/models/steps.dart';
 import 'package:homeschooling/state/session_player_providers.dart';
 import 'package:homeschooling/strings.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// True once [step] has whatever the server needs to score it (steps that take no answer are always "ready").
-bool _isAnswered(ActivityStep step, Map<String, dynamic> answers) {
+bool _isAnswered(ActivityStep step, Map<String, dynamic> answers, Map<String, Object?> memory) {
+  if (step.scene != null) {
+    return sceneAnswered(step.scene!, stepId: step.id, answers: answers, memory: memory[step.id]);
+  }
   if (!step.takesAnswer) return true;
   final Object? value = answers[step.id];
   return switch (step) {
@@ -83,7 +91,16 @@ class PlayerScreen extends ConsumerWidget {
     }
     final ActivityStep step = steps[state.stepIndex.clamp(0, steps.length - 1)];
     final bool isLast = state.stepIndex >= steps.length - 1;
-    final bool answered = _isAnswered(step, state.answers);
+    final bool answered = _isAnswered(step, state.answers, state.sceneMemory);
+    // A word search shows by itself when a word is right, so it has no Check button.
+    final AnswerCheck? check =
+        step.scene?.template == SceneTemplate.wordSearch ? null : state.definition?.checks[step.id];
+    final List<Object?> tries = state.tries[step.id] ?? const <Object?>[];
+    final CheckStatus status = check?.statusOf(tries) ?? CheckStatus.open;
+    final bool needsCheck = check != null && !status.locked;
+    final bool unchanged = tries.isNotEmpty && (check?.same(tries.last, state.answers[step.id]) ?? false);
+    // "Try again" goes away as soon as the child changes the answer.
+    final bool showFeedback = check != null && (status.locked || (status == CheckStatus.wrong && unchanged));
 
     return PopScope(
       canPop: false,
@@ -104,11 +121,12 @@ class PlayerScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           titleSpacing: 0,
-          title: Padding(
-            padding: EdgeInsets.only(right: step.hint == null ? 56 : 0),
-            child: _StepProgress(current: state.stepIndex, total: steps.length),
-          ),
+          title: _StepProgress(current: state.stepIndex, total: steps.length),
           actions: <Widget>[
+            ReadAloudButton(
+              key: ValueKey<String>('read-${step.id}'),
+              text: readAloudText(step, state.definition?.steps ?? const <ActivityStep>[]),
+            ),
             if (step.hint != null)
               IconButton(
                 icon: const Icon(Icons.lightbulb_outline),
@@ -128,11 +146,19 @@ class PlayerScreen extends ConsumerWidget {
                     color: KidPalette.of(context).paper,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
-                      child: OnPaper(child: _stepBody(context, ref, step, state)),
+                      child: AbsorbPointer(
+                        absorbing: status.locked,
+                        child: OnPaper(child: _stepBody(context, ref, step, state)),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 8),
+                if (showFeedback)
+                  AnswerFeedback(
+                    status: status,
+                    answer: status == CheckStatus.revealed ? check.describe(step) : '',
+                  ),
                 CheckboxListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                   controlAffinity: ListTileControlAffinity.leading,
@@ -151,24 +177,35 @@ class PlayerScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                     ],
                     Expanded(
-                      child: FilledButton(
-                        onPressed: !answered
-                            ? null
-                            : () {
-                                if (isLast) {
-                                  ref.read(playerProvider.notifier).finish();
-                                } else {
-                                  ref.read(playerProvider.notifier).nextStep();
-                                }
-                              },
-                        child: state.submitting
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5),
-                              )
-                            : Text(isLast ? Str.playerSubmit : Str.next),
-                      ),
+                      child: needsCheck
+                          ? FilledButton(
+                              key: const ValueKey<String>('check-answer'),
+                              onPressed: !answered || unchanged
+                                  ? null
+                                  : () {
+                                      FocusManager.instance.primaryFocus?.unfocus();
+                                      ref.read(playerProvider.notifier).check(step.id);
+                                    },
+                              child: const Text(Str.checkCta),
+                            )
+                          : FilledButton(
+                              onPressed: !answered && !status.locked
+                                  ? null
+                                  : () {
+                                      if (isLast) {
+                                        ref.read(playerProvider.notifier).finish();
+                                      } else {
+                                        ref.read(playerProvider.notifier).nextStep();
+                                      }
+                                    },
+                              child: state.submitting
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                                    )
+                                  : Text(isLast ? Str.playerSubmit : Str.next),
+                            ),
                     ),
                   ],
                 ),
@@ -196,6 +233,18 @@ class PlayerScreen extends ConsumerWidget {
   Widget _stepBody(BuildContext context, WidgetRef ref, ActivityStep step, PlayerState state) {
     final notifier = ref.read(playerProvider.notifier);
     final Object? value = state.answers[step.id];
+    if (step.scene != null) {
+      return SceneStepView(
+        key: ValueKey<String>(step.id),
+        step: step,
+        steps: state.definition?.steps ?? const <ActivityStep>[],
+        answers: state.answers,
+        memory: state.sceneMemory[step.id],
+        onAnswer: notifier.setAnswer,
+        onMemory: (Object? m) => notifier.setSceneMemory(step.id, m),
+        onHint: notifier.useHint,
+      );
+    }
     // Keyed by step id so a view's own state (shuffled order, typed digits) never leaks into the next step.
     return KeyedSubtree(key: ValueKey<String>(step.id), child: _stepView(notifier, step, value));
   }
@@ -391,7 +440,7 @@ class _CompletionView extends ConsumerWidget {
 }
 
 /// Three stars that pop in, the middle one biggest; how many are lit follows the score. Never shows a
-/// percentage or a "wrong" message to a child.
+/// percentage to a child.
 class _Stars extends StatelessWidget {
   const _Stars({required this.score});
 

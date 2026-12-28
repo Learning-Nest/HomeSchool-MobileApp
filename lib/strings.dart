@@ -201,6 +201,30 @@ class Str {
   static const String resultStarsSoon = 'Your stars will come soon.';
   static const String resultReviewPending = 'A grown-up will look at this with you soon.';
 
+  // ---- Right or wrong ----
+  static const String checkCta = 'Check';
+  static const String checkRight = 'Well done! That is right.';
+  static const String checkWrong = 'Not quite. Try again!';
+  static const String checkRevealed = 'The answer is:';
+
+  // ---- Interactive scenes ----
+  static const String sceneCountHint = 'Tap each one to count it';
+  static const String sceneHowMany = 'How many are there?';
+  static const String sceneTapOneHint = 'Tap the right one';
+  static const String sceneSortHint = 'Drag each one into a group, or tap it and then tap the group';
+  static const String sceneMatchHint = 'Drag one onto its match, or tap one and then the other';
+  static const String sceneWordSearchHint = 'Tap the first letter of a word, then its last letter';
+  static const String sceneTryAgain = 'Not there. Try again!';
+  static const String sceneAllFound = 'You found them all!';
+  static const String sceneShowMe = 'Show me where one starts';
+  static const String sceneFound = 'Found';
+  static const String sceneNotFound = 'Not found yet';
+  static const String sceneOrderHint = 'Tap the cards in order, or drag them into the boxes';
+  static const String sceneStoryAddHint = 'Tap the pictures to put them all together';
+  static const String sceneStoryGroupsHint = 'Tap each one to count all the groups';
+  static String sceneStoryTakeHint(int take) => 'Tap $take to take away';
+  static const String readAloud = 'Read it to me';
+
   // ---- Parent: dashboard ----
   static const String dashboardTitle = 'Dashboard';
   static const String dashboardWeekProgress = 'This week';
