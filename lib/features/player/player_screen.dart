@@ -8,6 +8,7 @@ import 'package:homeschooling/features/common/state_views.dart';
 import 'package:homeschooling/features/player/answer_feedback.dart';
 import 'package:homeschooling/features/player/read_aloud.dart';
 import 'package:homeschooling/features/player/scenes/scene_step_view.dart';
+import 'package:homeschooling/features/player/step_scroll.dart';
 import 'package:homeschooling/features/player/step_views/capture_step_view.dart';
 import 'package:homeschooling/features/player/step_views/instruction_step_view.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
@@ -144,8 +145,10 @@ class PlayerScreen extends ConsumerWidget {
                   child: Card(
                     margin: EdgeInsets.zero,
                     color: KidPalette.of(context).paper,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
+                    child: StepScroll(
+                      // A new step starts at the top again.
+                      key: ValueKey<String>('scroll-${step.id}'),
+                      revealEnd: showFeedback,
                       child: AbsorbPointer(
                         absorbing: status.locked,
                         child: OnPaper(child: _stepBody(context, ref, step, state)),
@@ -160,6 +163,8 @@ class PlayerScreen extends ConsumerWidget {
                     answer: status == CheckStatus.revealed ? check.describe(step) : '',
                   ),
                 CheckboxListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                   controlAffinity: ListTileControlAffinity.leading,
                   value: state.parentAssist,

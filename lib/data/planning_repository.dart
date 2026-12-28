@@ -75,6 +75,12 @@ class PlanningRepository {
     return parseObject(data, DailyStatus.fromJson);
   }
 
+  /// Parent: releases one more set of activities now. Every call releases another, so it must not be retried.
+  Future<DailyStatus> releaseMore(String childId) async {
+    final Object? data = await _api.post('/v1/children/$childId/daily/release-more');
+    return parseObject(data, DailyStatus.fromJson);
+  }
+
   /// Puts finished (or related) activities back into the plan to practise. A child may add for today only.
   Future<PracticeResult> practice(
     String childId,

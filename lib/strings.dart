@@ -212,7 +212,7 @@ class Str {
   static const String sceneHowMany = 'How many are there?';
   static const String sceneTapOneHint = 'Tap the right one';
   static const String sceneSortHint = 'Drag each one into a group, or tap it and then tap the group';
-  static const String sceneMatchHint = 'Drag one onto its match, or tap one and then the other';
+  static const String sceneMatchHint = 'Tap one, then tap its match.';
   static const String sceneWordSearchHint = 'Tap the first letter of a word, then its last letter';
   static const String sceneTryAgain = 'Not there. Try again!';
   static const String sceneAllFound = 'You found them all!';
@@ -452,13 +452,43 @@ class Str {
   static const String setStandardFirst = 'Choose the board and class in the child\'s profile so LearnNest can pick activities.';
   static const String dailyPauseTitle = 'Pause new activities';
   static const String dailyPauseBody = 'No new activities are released until the date you choose. What is already planned stays.';
+  static const String releaseMoreTitle = 'Give new activities now';
+  static String releaseMoreBody(String name) => 'One more set for $name today. The switch turns off by itself.';
+  static String releaseMoreDone(int n, String name) =>
+      n == 1 ? '1 new activity is ready for $name.' : '$n new activities are ready for $name.';
+  static const String releaseMoreFailed = 'Could not confirm it. Check the plan before trying again.';
+
+  /// Why the switch gave nothing, worded for the parent.
+  static String releaseMoreRefused(String? reason, String name) {
+    switch (reason) {
+      case 'paused':
+        return 'New activities are paused for $name. Resume them first.';
+      case 'too_many_open':
+        return '$name has too many unfinished activities. Finish or skip some first.';
+      case 'no_content':
+        return 'There are no new activities left for $name yet.';
+      case 'no_books':
+        return 'Choose the class in the profile of $name first.';
+      case 'subscription_required':
+        return 'New activities need an active subscription.';
+      default:
+        return errorGeneric;
+    }
+  }
+
   static const String dailyPauseUntil = 'Pause until';
   static const String dailyResume = 'Resume now';
   static String dailyPausedUntil(String date) => 'Paused until $date';
-  static String dailyProgress(int done, int total) => '$done of $total done';
+  static String dailyProgress(int done, int total) => 'Today: $done of $total done';
   static String dailyMoreNeeded(int n) =>
       n == 1 ? 'Finish 1 more to unlock new activities.' : 'Finish $n more to unlock new activities.';
   static const String dailyUnlocked = 'Well done! New activities arrive with the next release.';
+  static const String dailyAllDone = 'Well done! You finished today\'s activities.';
+  static const String dailyAllDoneMore = 'Well done! You finished today\'s activities. You can try more below.';
+  static String dailyUnlockedLeft(int n) => n == 1 ? 'Well done! 1 still to finish.' : 'Well done! $n still to finish.';
+  static const String allDoneToday = 'All done for today! Come back tomorrow for more.';
+  static const String moreToTryTitle = 'More to try';
+  static const String moreBelow = 'More below';
 
   static String dailyReason(String reason) {
     switch (reason) {

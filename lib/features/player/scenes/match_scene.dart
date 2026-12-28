@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/scenes/scene_widgets.dart';
+import 'package:homeschooling/features/player/step_scroll.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
 import 'package:homeschooling/models/scene.dart';
 import 'package:homeschooling/models/steps.dart';
@@ -35,10 +36,11 @@ class _MatchSceneState extends State<MatchScene> {
     widget.onChanged(pairAnswer(widget.answer, left, right));
   }
 
-  Widget _left(Choice c) {
+  Widget _left(Choice c, double picture) {
     final int pair = _pairAt(0, c.id);
     return SceneDraggable(
       data: c.id,
+      sideways: true,
       child: SceneCard(
         key: Key('left-${c.id}'),
         label: c.label,
@@ -46,6 +48,7 @@ class _MatchSceneState extends State<MatchScene> {
         enter: widget.scene.enter,
         motion: widget.scene.onTap,
         width: 132,
+        pictureHeight: picture,
         selected: _picked == c.id,
         fill: pair >= 0 ? KidPalette.of(context).tile(pair) : null,
         badge: pair >= 0 ? '${pair + 1}' : null,
@@ -60,7 +63,7 @@ class _MatchSceneState extends State<MatchScene> {
     );
   }
 
-  Widget _right(Choice c) {
+  Widget _right(Choice c, double picture) {
     final int pair = _pairAt(1, c.id);
     return DragTarget<String>(
       onAcceptWithDetails: (DragTargetDetails<String> d) => _join(d.data, c.id),
@@ -69,6 +72,7 @@ class _MatchSceneState extends State<MatchScene> {
         label: c.label,
         image: widget.scene.actorFor('target', c.id)?.image ?? c.image,
         width: 132,
+        pictureHeight: picture,
         selected: over.isNotEmpty,
         fill: pair >= 0 ? KidPalette.of(context).tile(pair) : null,
         badge: pair >= 0 ? '${pair + 1}' : null,
@@ -85,6 +89,8 @@ class _MatchSceneState extends State<MatchScene> {
 
   @override
   Widget build(BuildContext context) {
+    // Small enough that every card is on screen together: a child does not look for a hidden one.
+    final double picture = fittedPictureHeight(StepViewport.of(context), widget.step.left.length);
     Widget column(List<Widget> cards) => Column(
           children: <Widget>[for (final Widget w in cards) Padding(padding: const EdgeInsets.only(bottom: 10), child: w)],
         );
@@ -97,9 +103,9 @@ class _MatchSceneState extends State<MatchScene> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             // Half the width each, so the cards narrow on a small phone instead of overflowing.
-            Expanded(child: column(widget.step.left.map(_left).toList())),
+            Expanded(child: column(<Widget>[for (final Choice c in widget.step.left) _left(c, picture)])),
             const SizedBox(width: 8),
-            Expanded(child: column(widget.step.right.map(_right).toList())),
+            Expanded(child: column(<Widget>[for (final Choice c in widget.step.right) _right(c, picture)])),
           ],
         ),
       ],

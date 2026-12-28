@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/core/auth_tokens.dart';
+import 'package:homeschooling/core/retry.dart';
 import 'package:homeschooling/models/plan.dart';
 import 'package:homeschooling/models/results.dart';
 import 'package:homeschooling/state/environment.dart';
@@ -158,7 +159,9 @@ class DailyNotifier extends Notifier<DailyState> {
 
   Future<void> sync(String childId, {AuthKind auth = AuthKind.child}) async {
     try {
-      final DailyStatus status = await ref.read(environmentProvider).planningRepository.dailySync(childId, auth: auth);
+      // Safe to repeat: the server releases at most one set a day.
+      final DailyStatus status =
+          await retryOnce(() => ref.read(environmentProvider).planningRepository.dailySync(childId, auth: auth));
       state = DailyState(childId: childId, status: status);
     } catch (_) {
       // Offline or an older server: keep the last known status and let Today load as before.
@@ -173,6 +176,18 @@ class DailyNotifier extends Notifier<DailyState> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Parent: one more set of activities now. Returns the server's answer, or null when it could not be asked.
+  /// Not retried: a repeat would release a second set.
+  Future<DailyStatus?> releaseMore(String childId) async {
+    try {
+      final DailyStatus status = await ref.read(environmentProvider).planningRepository.releaseMore(childId);
+      state = DailyState(childId: childId, status: status);
+      return status;
+    } catch (_) {
+      return null;
     }
   }
 

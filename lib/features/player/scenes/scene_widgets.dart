@@ -19,6 +19,7 @@ class SceneCard extends StatefulWidget {
     this.motion,
     this.width = 104,
     this.fill,
+    this.pictureHeight,
   });
 
   final String label;
@@ -32,6 +33,9 @@ class SceneCard extends StatefulWidget {
   final String? motion;
   final double width;
   final Color? fill;
+
+  /// Set to make the picture smaller than the card's width would, so that more cards fit on the screen.
+  final double? pictureHeight;
 
   @override
   State<SceneCard> createState() => _SceneCardState();
@@ -62,13 +66,14 @@ class _SceneCardState extends State<SceneCard> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 72),
           child: Padding(
-            padding: const EdgeInsets.all(8),
+            // The border is thicker when picked; less padding keeps the card the same size.
+            padding: EdgeInsets.all(widget.selected ? 6 : 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (image?.usable == true) ...<Widget>[
-                  StepPicture(image: image, maxHeight: widget.width - 24, radius: 12, showAltWhenMissing: false),
+                  StepPicture(image: image, maxHeight: widget.pictureHeight ?? widget.width - 24, radius: 12, showAltWhenMissing: false),
                   const SizedBox(height: 4),
                 ],
                 Text(
@@ -131,7 +136,7 @@ class _SceneCardState extends State<SceneCard> {
 }
 
 /// Cards in an arrangement: "row" keeps one line while every card has room, "grid" keeps fixed columns, and
-/// "scatter" staggers them a little. Nothing is ever pushed off the screen.
+/// "scatter" lets them wrap, lined up: staggered cards looked broken. Nothing is ever pushed off the screen.
 class SceneArrangement extends StatelessWidget {
   const SceneArrangement({super.key, required this.layout, required this.children});
 
@@ -169,28 +174,35 @@ class SceneArrangement extends StatelessWidget {
       );
 
   Widget _wrap() {
-    final bool scatter = layout == 'scatter';
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 10,
       runSpacing: 10,
-      children: <Widget>[
-        for (int i = 0; i < children.length; i++)
-          scatter ? Padding(padding: EdgeInsets.only(top: (i * 7 % 3) * 10), child: children[i]) : children[i],
-      ],
+      children: children,
     );
   }
 }
 
-/// A card that can be dragged (after a short hold, so that the page still scrolls) or tapped.
+/// A card that can be dragged or tapped. Where the drop is [sideways] the drag starts at once and up-and-down
+/// swipes still scroll the page; otherwise it starts after a short hold.
 class SceneDraggable extends StatelessWidget {
-  const SceneDraggable({super.key, required this.data, required this.child});
+  const SceneDraggable({super.key, required this.data, required this.child, this.sideways = false});
 
   final String data;
   final Widget child;
+  final bool sideways;
 
   @override
   Widget build(BuildContext context) {
+    if (sideways) {
+      return Draggable<String>(
+        data: data,
+        affinity: Axis.horizontal,
+        feedback: Material(color: Colors.transparent, child: child),
+        childWhenDragging: Opacity(opacity: 0.35, child: child),
+        child: child,
+      );
+    }
     return LongPressDraggable<String>(
       data: data,
       delay: const Duration(milliseconds: 150),

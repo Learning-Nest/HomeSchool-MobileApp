@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:homeschooling/features/player/step_scroll.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
+import 'package:homeschooling/models/images.dart';
 import 'package:homeschooling/models/scene.dart';
 import 'package:homeschooling/models/steps.dart';
 import 'package:homeschooling/strings.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
+
+/// The one picture the questions are all about, or null when they have none or different ones. Such a picture is
+/// shown large, once: a thumbnail beside a clue is too small to count things in.
+ImageRef? sharedPicture(List<ImageRef?> clues) {
+  final List<ImageRef> usable = <ImageRef>[for (final ImageRef? i in clues) if (i != null && i.usable) i];
+  if (usable.isEmpty) return null;
+  return usable.every((ImageRef i) => i.asset?.sha256 == usable.first.asset?.sha256) ? usable.first : null;
+}
 
 /// `word_search`: tap the first letter of a word and then its last letter. One grid answers several short-answer
 /// steps; each word's clue is that step's own question.
@@ -87,48 +97,81 @@ class _WordSearchSceneState extends State<WordSearchScene> {
       }
     }
     final bool all = widget.scene.words.every(_found);
+    final ImageRef? shared = sharedPicture(<ImageRef?>[for (final SceneWord w in widget.scene.words) widget.clues[w.stepId]?.image]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const KidHint(Str.sceneWordSearchHint),
         const SizedBox(height: 12),
-        for (final SceneWord w in widget.scene.words) _Clue(word: w, step: widget.clues[w.stepId], found: _found(w)),
+        if (shared != null) ...<Widget>[
+          Center(key: const Key('shared-picture'), child: StepPicture(image: shared, maxHeight: 180)),
+          const SizedBox(height: 8),
+        ],
+        for (final SceneWord w in widget.scene.words)
+          _Clue(word: w, step: widget.clues[w.stepId], found: _found(w), showPicture: shared == null),
         const SizedBox(height: 12),
-        for (int r = 0; r < grid.length; r++)
-          Row(
-            children: <Widget>[
-              for (int c = 0; c < grid[r].length; c++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(1.5),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: Material(
-                        color: done.containsKey((row: r, col: c))
-                            ? p.tile(done[(row: r, col: c)]!)
-                            : (_start == (row: r, col: c) || _shown == (row: r, col: c) ? p.accent : p.paper),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: const BorderSide(color: kTileBorder, width: 2),
-                        ),
-                        child: InkWell(
-                          key: Key('cell-$r-$c'),
-                          onTap: () => _tap((row: r, col: c)),
-                          child: Center(
-                            child: FittedBox(
-                              child: Text(
-                                grid[r][c],
-                                style: TextStyle(color: p.tileText, fontSize: 24, fontWeight: FontWeight.w900),
+        // Sized to sit on the screen whole. Nothing above it changes size when a word is found, so it never moves.
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final double side = fittedCell(box.maxWidth, StepViewport.of(context), grid.length, grid.first.length);
+            return Column(
+              children: <Widget>[
+                for (int r = 0; r < grid.length; r++)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      for (int c = 0; c < grid[r].length; c++)
+                        SizedBox(
+                          width: side,
+                          height: side,
+                          child: Padding(
+                            padding: const EdgeInsets.all(1.5),
+                            child: Material(
+                              color: done.containsKey((row: r, col: c))
+                                  ? p.tile(done[(row: r, col: c)]!)
+                                  : (_start == (row: r, col: c) || _shown == (row: r, col: c) ? p.accent : p.paper),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                side: const BorderSide(color: kTileBorder, width: 2),
+                              ),
+                              child: InkWell(
+                                key: Key('cell-$r-$c'),
+                                onTap: () => _tap((row: r, col: c)),
+                                child: Center(
+                                  child: FittedBox(
+                                    child: Text(
+                                      grid[r][c],
+                                      style: TextStyle(color: p.tileText, fontSize: 24, fontWeight: FontWeight.w900),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                ),
+              ],
+            );
+          },
+        ),
+        if (widget.scene.words.any(_found)) ...<Widget>[
+          const SizedBox(height: 8),
+          Wrap(
+            key: const Key('found-words'),
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              for (int i = 0; i < widget.scene.words.length; i++)
+                if (_found(widget.scene.words[i]))
+                  Chip(
+                    backgroundColor: p.tile(i),
+                    visualDensity: VisualDensity.compact,
+                    label: Text(widget.scene.words[i].word, style: TextStyle(color: p.tileText, fontWeight: FontWeight.w900)),
+                  ),
             ],
           ),
+        ],
         const SizedBox(height: 8),
         if (_miss) const KidHint(Str.sceneTryAgain),
         if (all) const KidHint(Str.sceneAllFound),
@@ -148,17 +191,19 @@ class _WordSearchSceneState extends State<WordSearchScene> {
 }
 
 class _Clue extends StatelessWidget {
-  const _Clue({required this.word, required this.step, required this.found});
+  const _Clue({required this.word, required this.step, required this.found, this.showPicture = true});
 
   final SceneWord word;
   final ShortTextStep? step;
   final bool found;
+  final bool showPicture;
 
   @override
   Widget build(BuildContext context) {
     final String prompt = step?.prompt.trim() ?? '';
-    // Without a question of its own, the word itself is what to look for.
-    final String text = prompt.isEmpty ? word.word : (found ? '$prompt  ${word.word}' : prompt);
+    // Without a question of its own, the word itself is what to look for. A found word is listed under the grid
+    // instead of being added here, so that this line never grows.
+    final String text = prompt.isEmpty ? word.word : prompt;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -168,7 +213,7 @@ class _Clue extends StatelessWidget {
             semanticLabel: found ? Str.sceneFound : Str.sceneNotFound,
           ),
           const SizedBox(width: 8),
-          if (step?.image?.usable == true) ...<Widget>[
+          if (showPicture && step?.image?.usable == true) ...<Widget>[
             SizedBox(width: 56, child: StepPicture(image: step!.image, maxHeight: 56, radius: 10, showAltWhenMissing: false)),
             const SizedBox(width: 8),
           ],
