@@ -135,6 +135,33 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Texts a reset code. Returns null when the request failed (the error is kept in the state).
+  Future<({String resetId, String? devCode})?> startSmsReset({required String email, required String phone}) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final ({String resetId, String? devCode}) started =
+          await _env.authRepository.startSmsReset(email: email, phone: phone);
+      state = state.copyWith(busy: false);
+      return started;
+    } on ApiException catch (e) {
+      state = state.copyWith(busy: false, error: e);
+      return null;
+    }
+  }
+
+  /// Sets a new password with the texted code. Returns true when the password was changed.
+  Future<bool> confirmSmsReset({required String resetId, required String code, required String newPassword}) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      await _env.authRepository.confirmSmsReset(resetId: resetId, code: code, newPassword: newPassword);
+      state = state.copyWith(busy: false);
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(busy: false, error: e);
+      return false;
+    }
+  }
+
   /// Replaces the password. [currentPassword] is the old password or the emailed temporary one.
   Future<bool> changePassword({required String currentPassword, required String newPassword}) async {
     state = state.copyWith(busy: true, clearError: true);

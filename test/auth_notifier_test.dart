@@ -204,6 +204,19 @@ void main() {
       expect(state.busy, isFalse);
     });
 
+    test('confirmSmsReset reports success, and failure with the error kept', () async {
+      Future<void> call() => testEnv.auth.confirmSmsReset(resetId: 'r', code: '123456', newPassword: 'a-new-passphrase');
+      Future<bool> run() => container
+          .read(authProvider.notifier)
+          .confirmSmsReset(resetId: 'r', code: '123456', newPassword: 'a-new-passphrase');
+      when(call).thenAnswer((_) async {});
+      expect(await run(), isTrue);
+
+      when(call).thenThrow(const NetworkException());
+      expect(await run(), isFalse);
+      expect(container.read(authProvider).error, isNotNull);
+    });
+
     test('forgotPassword reports success, and failure with the error kept', () async {
       when(() => testEnv.auth.forgotPassword(any())).thenAnswer((_) async {});
       expect(await container.read(authProvider.notifier).forgotPassword('a@b.com'), isTrue);

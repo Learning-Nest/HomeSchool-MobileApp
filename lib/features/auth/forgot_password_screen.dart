@@ -101,6 +101,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 : const Text(Str.forgotPasswordSend),
           ),
           const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: auth.busy ? null : () => context.go(Routes.forgotPasswordSms, extra: _email.text),
+            child: const Text(Str.smsResetCta),
+          ),
+          const SizedBox(height: 4),
           TextButton(onPressed: () => context.go(Routes.login), child: const Text(Str.backToSignIn)),
         ],
       ),

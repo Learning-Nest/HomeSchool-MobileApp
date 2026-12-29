@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:homeschooling/features/auth/change_password_screen.dart';
 import 'package:homeschooling/features/auth/forgot_password_screen.dart';
+import 'package:homeschooling/features/auth/sms_reset_screen.dart';
 import 'package:homeschooling/features/auth/login_screen.dart';
 import 'package:homeschooling/features/auth/signup_screen.dart';
 import 'package:homeschooling/features/child_home/child_home_screen.dart';
@@ -76,6 +77,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: Routes.forgotPassword,
         builder: (BuildContext c, GoRouterState s) =>
             ForgotPasswordScreen(initialEmail: s.extra is String ? s.extra as String : null),
+      ),
+      GoRoute(
+        path: Routes.forgotPasswordSms,
+        builder: (BuildContext c, GoRouterState s) =>
+            SmsResetScreen(initialEmail: s.extra is String ? s.extra as String : null),
       ),
       GoRoute(
         path: Routes.changePassword,

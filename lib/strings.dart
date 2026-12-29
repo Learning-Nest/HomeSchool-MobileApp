@@ -72,6 +72,17 @@ class Str {
       'If that email has an account, a temporary password is on its way. It only works for a short time. '
       "Sign in with it and you'll be asked to choose a new password.";
   static const String backToSignIn = 'Back to sign in';
+  static const String smsResetCta = 'Get a code by SMS instead';
+  static const String smsResetIntro =
+      'Enter your account email and the mobile number you verified for this account. We will text you a 6-digit code.';
+  static const String smsResetSend = 'Text me a code';
+  static const String smsResetCodeIntro =
+      'If those details match an account, a code is on its way. No message? Check the number, or reset by email.';
+  static const String smsResetConfirm = 'Set new password';
+  static const String smsResetResend = 'Start again';
+  static const String smsResetDoneTitle = 'Password changed';
+  static const String smsResetDoneBody = 'Sign in with your new password. Your parent PIN has not changed.';
+  static const String smsResetInvalidCode = 'Enter the 6-digit code';
   static const String changePasswordTitle = 'Choose a new password';
   static const String changePasswordIntro =
       'You signed in with a temporary password. Choose a new password to continue.';
