@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/core/api_exception.dart';
 import 'package:homeschooling/core/auth_tokens.dart';
 import 'package:homeschooling/core/dates.dart';
+import 'package:homeschooling/core/retry.dart';
 import 'package:homeschooling/models/plan.dart';
 import 'package:homeschooling/state/environment.dart';
 
@@ -34,7 +35,8 @@ class TodayNotifier extends Notifier<TodayState> {
   Future<void> load(String childId, {AuthKind auth = AuthKind.parent}) async {
     state = state.copyWith(childId: childId, loading: true, clearError: true);
     try {
-      final List<PlanItem> items = await _env.planningRepository.today(childId, auth: auth);
+      // The first call after a quiet spell often fails while the server wakes up: try twice before saying so.
+      final List<PlanItem> items = await retryOnce(() => _env.planningRepository.today(childId, auth: auth));
       if (state.childId != childId) return; // a newer load() for a different child won: drop this result
       state = state.copyWith(items: items, loading: false);
     } on ApiException catch (e) {

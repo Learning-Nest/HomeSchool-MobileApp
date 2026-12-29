@@ -58,16 +58,16 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue(type = "string", name = "app_name", value = "HomeSchooling Dev")
+            resValue(type = "string", name = "app_name", value = "LearnNest Dev")
         }
         create("nonprod") {
             dimension = "env"
             applicationIdSuffix = ".nonprod"
-            resValue(type = "string", name = "app_name", value = "HomeSchooling Staging")
+            resValue(type = "string", name = "app_name", value = "LearnNest Staging")
         }
         create("prod") {
             dimension = "env"
-            resValue(type = "string", name = "app_name", value = "HomeSchooling")
+            resValue(type = "string", name = "app_name", value = "LearnNest")
         }
     }
 

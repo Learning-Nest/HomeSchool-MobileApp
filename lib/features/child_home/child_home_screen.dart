@@ -14,6 +14,7 @@ import 'package:homeschooling/features/results/child_results_screen.dart';
 import 'package:homeschooling/models/child.dart';
 import 'package:homeschooling/models/plan.dart';
 import 'package:homeschooling/models/textbooks.dart';
+import 'package:homeschooling/models/today.dart';
 import 'package:homeschooling/state/child_mode_providers.dart';
 import 'package:homeschooling/state/plan_providers.dart';
 import 'package:homeschooling/state/results_providers.dart';
@@ -36,6 +37,7 @@ class ChildHomeScreen extends ConsumerStatefulWidget {
 
 class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsBindingObserver {
   String? _loadedForChildId;
+  final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
@@ -46,6 +48,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -62,6 +65,18 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
     await ref.read(dailyProvider.notifier).sync(childId);
     if (!mounted) return;
     await ref.read(todayProvider.notifier).load(childId, auth: AuthKind.child);
+  }
+
+  /// Back from an activity: ask again how far the set has got. Today's list is only reloaded when that released
+  /// something new, so an activity finished offline is not shown as unfinished again.
+  Future<void> _afterActivity(String childId) async {
+    if (!mounted) return;
+    ref.invalidate(nextUpProvider(childId));
+    await ref.read(dailyProvider.notifier).sync(childId);
+    if (!mounted) return;
+    if (ref.read(dailyProvider).status?.released.isNotEmpty ?? false) {
+      await ref.read(todayProvider.notifier).load(childId, auth: AuthKind.child);
+    }
   }
 
   @override
@@ -174,12 +189,17 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
     // LearnNest's own plan: how far through the current set, and why nothing new arrived when that is so.
     final DailyState daily = ref.watch(dailyProvider);
     final DailyStatus? status = daily.childId == childId && daily.isSystem ? daily.status : null;
+    final TodayProgress? progress = status == null ? null : todayProgress(today.items, status.progress);
+    final bool hasHeader = progress != null && progress.hasSet;
     if (today.items.isEmpty && extra.isEmpty) {
+      // Finished is not the same as nothing planned: keep the count on screen and say so.
+      if (progress != null && progress.allDone && status!.reason != 'paused') {
+        return _EmptyToday(message: Str.allDoneToday, header: _ProgressHeader(progress: progress));
+      }
       return _EmptyToday(message: status == null ? Str.noActivitiesToday : _statusMessage(status));
     }
 
     final int planCount = today.items.length;
-    final bool hasHeader = status != null && status.progress.hasSet;
     final int lead = hasHeader ? 1 : 0;
     final int total = lead + planCount + (extra.isEmpty ? 0 : extra.length + 1);
     return RefreshIndicator(
@@ -187,23 +207,34 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
         ref.invalidate(nextUpProvider(childId));
         await _refresh(childId);
       },
-      child: ListView.builder(
+      // The bar stays on screen so that it is plain there is more below.
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: ListView.builder(
+        controller: _scroll,
         padding: const EdgeInsets.all(20),
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: total,
         itemBuilder: (BuildContext context, int rawIndex) {
-          if (hasHeader && rawIndex == 0) return _ProgressHeader(status: status!);
+          if (hasHeader && rawIndex == 0) return _ProgressHeader(progress: progress, hasMore: extra.isNotEmpty);
           final int index = rawIndex - lead;
-          if (index < planCount) return _ActivityCard(item: today.items[index], index: index);
+          if (index < planCount) {
+            return _ActivityCard(item: today.items[index], index: index, onBack: () => _afterActivity(childId));
+          }
           final int k = index - planCount;
           if (k == 0) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(Str.upNextTitle, style: Theme.of(context).textTheme.titleLarge),
+              child: Text(
+                progress != null && progress.allDone ? Str.moreToTryTitle : Str.upNextTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             );
           }
-          return _NextUpCard(item: extra[k - 1], index: planCount + k);
+          return _NextUpCard(item: extra[k - 1], index: planCount + k, onBack: () => _afterActivity(childId));
         },
+        ),
       ),
     );
   }
@@ -223,17 +254,24 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
   }
 }
 
-/// "3 of 5 done" with a bar, and what is still needed before new activities come.
+/// "Today: 3 of 5 done" with a bar, and what is still needed before new activities come.
 class _ProgressHeader extends StatelessWidget {
-  const _ProgressHeader({required this.status});
+  const _ProgressHeader({required this.progress, this.hasMore = false});
 
-  final DailyStatus status;
+  final TodayProgress progress;
+
+  /// Whether there are activities under the list that can still be tried.
+  final bool hasMore;
+
+  String get _hint {
+    if (progress.allDone) return hasMore ? Str.dailyAllDoneMore : Str.dailyAllDone;
+    if (progress.moreNeeded > 0) return Str.dailyMoreNeeded(progress.moreNeeded);
+    return Str.dailyUnlockedLeft(progress.total - progress.done);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final DailyProgress p = status.progress;
     final KidPalette palette = KidPalette.of(context);
-    final String hint = p.moreNeeded > 0 ? Str.dailyMoreNeeded(p.moreNeeded) : Str.dailyUnlocked;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Card(
@@ -246,13 +284,13 @@ class _ProgressHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  Str.dailyProgress(p.done, p.total),
+                  Str.dailyProgress(progress.done, progress.total),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(color: palette.tileText, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
-                LinearProgressIndicator(value: p.ratio.clamp(0.0, 1.0).toDouble(), minHeight: 10, borderRadius: BorderRadius.circular(6)),
+                LinearProgressIndicator(value: progress.ratio, minHeight: 10, borderRadius: BorderRadius.circular(6)),
                 const SizedBox(height: 8),
-                Text(hint),
+                Text(_hint),
               ],
             ),
           ),
@@ -263,9 +301,10 @@ class _ProgressHeader extends StatelessWidget {
 }
 
 class _EmptyToday extends StatelessWidget {
-  const _EmptyToday({this.message = Str.noActivitiesToday});
+  const _EmptyToday({this.message = Str.noActivitiesToday, this.header});
 
   final String message;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +315,7 @@ class _EmptyToday extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            if (header != null) header!,
             Text(p.mascot, style: const TextStyle(fontSize: 72)),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
@@ -287,10 +327,11 @@ class _EmptyToday extends StatelessWidget {
 }
 
 class _ActivityCard extends ConsumerWidget {
-  const _ActivityCard({required this.item, required this.index});
+  const _ActivityCard({required this.item, required this.index, required this.onBack});
 
   final PlanItem item;
   final int index;
+  final Future<void> Function() onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -363,7 +404,7 @@ class _ActivityCard extends ConsumerWidget {
     );
   }
 
-  void _start(BuildContext context, WidgetRef ref) {
+  Future<void> _start(BuildContext context, WidgetRef ref) async {
     final Child? child = ref.read(activeChildProvider).child;
     if (child == null) return;
     ref.read(playerProvider.notifier).open(
@@ -371,16 +412,18 @@ class _ActivityCard extends ConsumerWidget {
           summary: item.activity,
           planItemId: item.id,
         );
-    context.push('${Routes.player}/${item.activity.id}');
+    await context.push('${Routes.player}/${item.activity.id}');
+    await onBack();
   }
 }
 
 /// An activity from the child's textbook path (no parent plan item behind it).
 class _NextUpCard extends ConsumerWidget {
-  const _NextUpCard({required this.item, required this.index});
+  const _NextUpCard({required this.item, required this.index, required this.onBack});
 
   final NextUpItem item;
   final int index;
+  final Future<void> Function() onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -438,7 +481,7 @@ class _NextUpCard extends ConsumerWidget {
     if (child == null) return;
     ref.read(playerProvider.notifier).open(childId: child.id, summary: item.activity);
     await context.push('${Routes.player}/${item.activity.id}');
-    // Back from the player: the finished activity should drop off this list.
-    if (context.mounted) ref.invalidate(nextUpProvider(child.id));
+    // Back from the player: the finished activity drops off this list and the count is asked for again.
+    await onBack();
   }
 }

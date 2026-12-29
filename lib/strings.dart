@@ -5,7 +5,7 @@ class Str {
   const Str._();
 
   // ---- Common ----
-  static const String appName = 'HomeSchooling';
+  static const String appName = 'LearnNest';
   static const String ok = 'OK';
   static const String cancel = 'Cancel';
   static const String save = 'Save';
@@ -200,6 +200,30 @@ class Str {
   static const String resultTitle = 'Great work!';
   static const String resultStarsSoon = 'Your stars will come soon.';
   static const String resultReviewPending = 'A grown-up will look at this with you soon.';
+
+  // ---- Right or wrong ----
+  static const String checkCta = 'Check';
+  static const String checkRight = 'Well done! That is right.';
+  static const String checkWrong = 'Not quite. Try again!';
+  static const String checkRevealed = 'The answer is:';
+
+  // ---- Interactive scenes ----
+  static const String sceneCountHint = 'Tap each one to count it';
+  static const String sceneHowMany = 'How many are there?';
+  static const String sceneTapOneHint = 'Tap the right one';
+  static const String sceneSortHint = 'Drag each one into a group, or tap it and then tap the group';
+  static const String sceneMatchHint = 'Tap one, then tap its match.';
+  static const String sceneWordSearchHint = 'Tap the first letter of a word, then its last letter';
+  static const String sceneTryAgain = 'Not there. Try again!';
+  static const String sceneAllFound = 'You found them all!';
+  static const String sceneShowMe = 'Show me where one starts';
+  static const String sceneFound = 'Found';
+  static const String sceneNotFound = 'Not found yet';
+  static const String sceneOrderHint = 'Tap the cards in order, or drag them into the boxes';
+  static const String sceneStoryAddHint = 'Tap the pictures to put them all together';
+  static const String sceneStoryGroupsHint = 'Tap each one to count all the groups';
+  static String sceneStoryTakeHint(int take) => 'Tap $take to take away';
+  static const String readAloud = 'Read it to me';
 
   // ---- Parent: dashboard ----
   static const String dashboardTitle = 'Dashboard';
@@ -428,13 +452,43 @@ class Str {
   static const String setStandardFirst = 'Choose the board and class in the child\'s profile so LearnNest can pick activities.';
   static const String dailyPauseTitle = 'Pause new activities';
   static const String dailyPauseBody = 'No new activities are released until the date you choose. What is already planned stays.';
+  static const String releaseMoreTitle = 'Give new activities now';
+  static String releaseMoreBody(String name) => 'One more set for $name today. The switch turns off by itself.';
+  static String releaseMoreDone(int n, String name) =>
+      n == 1 ? '1 new activity is ready for $name.' : '$n new activities are ready for $name.';
+  static const String releaseMoreFailed = 'Could not confirm it. Check the plan before trying again.';
+
+  /// Why the switch gave nothing, worded for the parent.
+  static String releaseMoreRefused(String? reason, String name) {
+    switch (reason) {
+      case 'paused':
+        return 'New activities are paused for $name. Resume them first.';
+      case 'too_many_open':
+        return '$name has too many unfinished activities. Finish or skip some first.';
+      case 'no_content':
+        return 'There are no new activities left for $name yet.';
+      case 'no_books':
+        return 'Choose the class in the profile of $name first.';
+      case 'subscription_required':
+        return 'New activities need an active subscription.';
+      default:
+        return errorGeneric;
+    }
+  }
+
   static const String dailyPauseUntil = 'Pause until';
   static const String dailyResume = 'Resume now';
   static String dailyPausedUntil(String date) => 'Paused until $date';
-  static String dailyProgress(int done, int total) => '$done of $total done';
+  static String dailyProgress(int done, int total) => 'Today: $done of $total done';
   static String dailyMoreNeeded(int n) =>
       n == 1 ? 'Finish 1 more to unlock new activities.' : 'Finish $n more to unlock new activities.';
   static const String dailyUnlocked = 'Well done! New activities arrive with the next release.';
+  static const String dailyAllDone = 'Well done! You finished today\'s activities.';
+  static const String dailyAllDoneMore = 'Well done! You finished today\'s activities. You can try more below.';
+  static String dailyUnlockedLeft(int n) => n == 1 ? 'Well done! 1 still to finish.' : 'Well done! $n still to finish.';
+  static const String allDoneToday = 'All done for today! Come back tomorrow for more.';
+  static const String moreToTryTitle = 'More to try';
+  static const String moreBelow = 'More below';
 
   static String dailyReason(String reason) {
     switch (reason) {
@@ -556,5 +610,5 @@ class Str {
   // ---- Update gate ----
   static const String updateRequiredTitle = 'Update required';
   static const String updateRequiredBody =
-      'A new version of HomeSchooling is required to continue. Please update from the Play Store.';
+      'A new version of LearnNest is required to continue. Please update from the Play Store.';
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/core/api_exception.dart';
@@ -6,6 +7,7 @@ import 'package:homeschooling/core/auth_tokens.dart';
 import 'package:homeschooling/core/ids.dart';
 import 'package:homeschooling/core/pending_item.dart';
 import 'package:homeschooling/models/activity.dart';
+import 'package:homeschooling/models/answer_check.dart';
 import 'package:homeschooling/models/session.dart';
 import 'package:homeschooling/models/steps.dart';
 import 'package:homeschooling/state/environment.dart';
@@ -29,6 +31,8 @@ class PlayerState {
     this.hintsUsed = 0,
     this.parentAssist = false,
     this.stepIndex = 0,
+    this.sceneMemory = const <String, Object?>{},
+    this.tries = const <String, List<Object?>>{},
     this.loading = true,
     this.submitting = false,
     this.submitted = false,
@@ -45,6 +49,12 @@ class PlayerState {
   final int hintsUsed;
   final bool parentAssist;
   final int stepIndex;
+
+  /// Per step: what a scene remembers that is not part of the answer. Never sent to the server.
+  final Map<String, Object?> sceneMemory;
+
+  /// Per step: every answer the child has checked, oldest first. Sent with the submit, where it sets the score.
+  final Map<String, List<Object?>> tries;
   final bool loading;
   final bool submitting;
   final bool submitted;
@@ -55,7 +65,11 @@ class PlayerState {
   final SessionResult? result;
   final ApiException? error;
 
-  List<ActivityStep> get childSteps => definition?.childSteps ?? const <ActivityStep>[];
+  List<ActivityStep> get childSteps => definition?.playSteps ?? const <ActivityStep>[];
+
+  /// Where the child stands with checking [stepId]; [CheckStatus.open] for steps without a check.
+  CheckStatus statusOf(String stepId) =>
+      definition?.checks[stepId]?.statusOf(tries[stepId] ?? const <Object?>[]) ?? CheckStatus.open;
 
   PlayerState copyWith({
     ActivityDefinition? definition,
@@ -65,6 +79,8 @@ class PlayerState {
     int? hintsUsed,
     bool? parentAssist,
     int? stepIndex,
+    Map<String, Object?>? sceneMemory,
+    Map<String, List<Object?>>? tries,
     bool? loading,
     bool? submitting,
     bool? submitted,
@@ -82,6 +98,8 @@ class PlayerState {
       hintsUsed: hintsUsed ?? this.hintsUsed,
       parentAssist: parentAssist ?? this.parentAssist,
       stepIndex: stepIndex ?? this.stepIndex,
+      sceneMemory: sceneMemory ?? this.sceneMemory,
+      tries: tries ?? this.tries,
       loading: loading ?? this.loading,
       submitting: submitting ?? this.submitting,
       submitted: submitted ?? this.submitted,
@@ -157,9 +175,29 @@ class PlayerNotifier extends Notifier<PlayerState?> {
 
   void setAnswer(String stepId, Object? value) {
     final PlayerState? s = state;
-    if (s == null) return;
+    if (s == null || s.statusOf(stepId).locked) return;
     state = s.copyWith(answers: <String, dynamic>{...s.answers, stepId: value});
     _scheduleAutosave();
+  }
+
+  /// Uses one try on the current answer of [stepId]. Nothing happens if the step is already over, has no answer,
+  /// or the answer is the one that was just checked.
+  void check(String stepId) {
+    final PlayerState? s = state;
+    final AnswerCheck? check = s?.definition?.checks[stepId];
+    final Object? answer = s?.answers[stepId];
+    if (s == null || check == null || answer == null || s.statusOf(stepId).locked) return;
+    final List<Object?> tries = s.tries[stepId] ?? const <Object?>[];
+    if (tries.isNotEmpty && check.same(tries.last, answer)) return;
+    // A copy, so a later change to the answer cannot rewrite what was tried.
+    final Object? tried = jsonDecode(jsonEncode(answer));
+    state = s.copyWith(tries: <String, List<Object?>>{...s.tries, stepId: <Object?>[...tries, tried]});
+  }
+
+  void setSceneMemory(String stepId, Object? value) {
+    final PlayerState? s = state;
+    if (s == null || s.statusOf(stepId).locked) return;
+    state = s.copyWith(sceneMemory: <String, Object?>{...s.sceneMemory, stepId: value});
   }
 
   void useHint() {
@@ -225,6 +263,7 @@ class PlayerNotifier extends Notifier<PlayerState?> {
       'hints_used': s.hintsUsed,
       'parent_assist': s.parentAssist,
       'duration_sec': durationSec < 0 ? 0 : durationSec,
+      if (s.tries.isNotEmpty) 'tries': s.tries,
     };
 
     // Try once, right now, if we already have a session: gives the parent an immediate mastery/score update

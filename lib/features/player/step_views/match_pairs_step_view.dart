@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homeschooling/features/player/step_scroll.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
 import 'package:homeschooling/models/images.dart';
@@ -57,6 +58,11 @@ class _MatchPairsStepViewState extends State<MatchPairsStepView> {
 
   @override
   Widget build(BuildContext context) {
+    final double picture = fittedPictureHeight(
+      StepViewport.of(context),
+      widget.step.left.length,
+      overhead: widget.step.image == null ? 140 : 360,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -74,6 +80,7 @@ class _MatchPairsStepViewState extends State<MatchPairsStepView> {
                     _MatchTile(
                       label: c.label,
                       image: c.image,
+                      pictureHeight: picture,
                       pair: _pairOfLeft(c.id),
                       selected: _selectedLeft == c.id,
                       onTap: () => _tapLeft(c.id),
@@ -89,6 +96,7 @@ class _MatchPairsStepViewState extends State<MatchPairsStepView> {
                     _MatchTile(
                       label: c.label,
                       image: c.image,
+                      pictureHeight: picture,
                       pair: _pairOfRight(c.id),
                       selected: false,
                       onTap: () => _tapRight(c.id),
@@ -104,10 +112,11 @@ class _MatchPairsStepViewState extends State<MatchPairsStepView> {
 }
 
 class _MatchTile extends StatelessWidget {
-  const _MatchTile({required this.label, required this.pair, required this.selected, required this.onTap, this.image});
+  const _MatchTile({required this.label, required this.pair, required this.selected, required this.onTap, this.image, this.pictureHeight = 96});
 
   final String label;
   final ImageRef? image;
+  final double pictureHeight;
 
   /// Index of the finished pair this card belongs to, or -1.
   final int pair;
@@ -154,7 +163,7 @@ class _MatchTile extends StatelessWidget {
                       crossAxisAlignment: matched ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                       children: <Widget>[
                         if (image?.usable == true) ...<Widget>[
-                          StepPicture(image: image, maxHeight: 96, radius: 12, showAltWhenMissing: false),
+                          StepPicture(image: image, maxHeight: pictureHeight, radius: 12, showAltWhenMissing: false),
                           const SizedBox(height: 6),
                         ],
                         Text(

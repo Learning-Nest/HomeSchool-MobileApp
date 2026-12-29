@@ -27,8 +27,8 @@ String _groupLabel(ResultGroup g) {
   }
 }
 
-/// How a child did, grouped for reading (subject, subject + week, week, month, lesson, skill). Each row opens the
-/// activities behind it, where they can be practised again. Used by the parent's Results tab and, with [kid], by the
+/// How a child did, grouped for reading (subject, subject + week, week, month, lesson). Each row opens the
+/// activities behind it, where they can be practised again. Used by the parent's Progress screen and, with [kid], by the
 /// child's own "My results" screen (stars instead of percentages, fewer groupings).
 class ResultsView extends ConsumerStatefulWidget {
   const ResultsView({
@@ -42,7 +42,6 @@ class ResultsView extends ConsumerStatefulWidget {
       ResultGroup.week,
       ResultGroup.month,
       ResultGroup.lesson,
-      ResultGroup.skill,
     ],
   });
 

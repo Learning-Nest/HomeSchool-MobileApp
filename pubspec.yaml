@@ -1,5 +1,5 @@
 name: homeschooling
-description: HomeSchooling - an Android-first app for homeschooling families in India. Parents plan, children play, parents see progress.
+description: LearnNest - an Android-first app for homeschooling families in India. Parents plan, children play, parents see progress.
 publish_to: none
 # Keep in sync with lib/core/app_version.dart (test/app_version_test.dart enforces it).
 version: 0.2.0+12
@@ -11,6 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Reads questions aloud for children who cannot read yet.
+  flutter_tts: ^4.2.5
   flutter_riverpod: ^3.4.3
   go_router: ^18.0.1
   dio: ^5.11.1
