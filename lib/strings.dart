@@ -220,6 +220,10 @@ class Str {
 
   // ---- Interactive scenes ----
   static const String sceneCountHint = 'Tap each one to count it';
+  static const String sceneLearnHint = 'Tap a picture to find out about it!';
+  static const String sceneLearnAll = 'You found them all! Great job!';
+  static const String sceneLearnEmpty = 'What you tap shows up here.';
+  static String sceneLearnFound(int found, int total) => '$found of $total';
   static const String sceneHowMany = 'How many are there?';
   static const String sceneTapOneHint = 'Tap the right one';
   static const String sceneSortHint = 'Drag each one into a group, or tap it and then tap the group';

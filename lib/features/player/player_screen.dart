@@ -26,6 +26,7 @@ import 'package:homeschooling/models/scene.dart';
 import 'package:homeschooling/models/steps.dart';
 import 'package:homeschooling/state/session_player_providers.dart';
 import 'package:homeschooling/strings.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// True once [step] has whatever the server needs to score it (steps that take no answer are always "ready").
@@ -168,7 +169,7 @@ class PlayerScreen extends ConsumerWidget {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                   controlAffinity: ListTileControlAffinity.leading,
                   value: state.parentAssist,
-                  title: const Text(Str.grownUpHelped, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  title: Text(Str.grownUpHelped, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   onChanged: (bool? v) => ref.read(playerProvider.notifier).setParentAssist(v ?? false),
                 ),
                 Row(
@@ -239,7 +240,7 @@ class PlayerScreen extends ConsumerWidget {
     final notifier = ref.read(playerProvider.notifier);
     final Object? value = state.answers[step.id];
     if (step.scene != null) {
-      return SceneStepView(
+      return StepEntrance(key: ValueKey<String>('enter-${step.id}'), child: SceneStepView(
         key: ValueKey<String>(step.id),
         step: step,
         steps: state.definition?.steps ?? const <ActivityStep>[],
@@ -248,10 +249,10 @@ class PlayerScreen extends ConsumerWidget {
         onAnswer: notifier.setAnswer,
         onMemory: (Object? m) => notifier.setSceneMemory(step.id, m),
         onHint: notifier.useHint,
-      );
+      ));
     }
     // Keyed by step id so a view's own state (shuffled order, typed digits) never leaks into the next step.
-    return KeyedSubtree(key: ValueKey<String>(step.id), child: _stepView(notifier, step, value));
+    return KeyedSubtree(key: ValueKey<String>(step.id), child: StepEntrance(child: _stepView(notifier, step, value)));
   }
 
   Widget _stepView(PlayerNotifier notifier, ActivityStep step, Object? value) {
@@ -362,7 +363,11 @@ class _StepProgress extends StatelessWidget {
                       // The rocket emoji points up and to the right; turn it to point along the track.
                       child: Transform.rotate(
                         angle: p.mascot == '🚀' ? math.pi / 4 : 0,
-                        child: Text(p.mascot, style: const TextStyle(fontSize: 28)),
+                        child: Alive(
+                          kind: aliveKindForMascot(p.mascot),
+                          amount: 0.6,
+                          child: Text(p.mascot, style: const TextStyle(fontSize: 28)),
+                        ),
                       ),
                     ),
                   ),
@@ -398,12 +403,17 @@ class _CompletionView extends ConsumerWidget {
                   _Stars(score: score),
                   const SizedBox(height: 16),
                 ],
-                Text(p.mascot, style: const TextStyle(fontSize: 140)),
+                Alive(
+                  kind: aliveKindForMascot(p.mascot),
+                  period: const Duration(milliseconds: 2600),
+                  amount: 1.4,
+                  child: Text(p.mascot, style: const TextStyle(fontSize: 140)),
+                ),
                 const SizedBox(height: 16),
                 Text(
                   p.cheer,
                   textAlign: TextAlign.center,
-                  style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w900),
+                  style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 if (score == null && state.queuedOffline) ...<Widget>[
                   const SizedBox(height: 12),
@@ -419,7 +429,7 @@ class _CompletionView extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Icon(Icons.cloud_off, size: 18, color: Theme.of(context).colorScheme.outline),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Flexible(child: Text(Str.playerOfflineQueued, style: text.bodySmall)),
                     ],
                   ),
@@ -468,11 +478,15 @@ class _Stars extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           for (int i = 0; i < 3; i++)
-            Icon(
+            Alive(
+              kind: AliveKind.pulse,
+              phase: i * 0.3,
+              amount: i < lit ? 1 : 0,
+              child: Icon(
               i < lit ? Icons.star_rounded : Icons.star_outline_rounded,
               size: i == 1 ? 108 : 76,
               color: i < lit ? gold : scheme.onSurface.withValues(alpha: 0.4),
-            ),
+            )),
         ],
       ),
     );

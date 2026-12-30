@@ -78,7 +78,7 @@ class _Scores extends StatelessWidget {
           child: Column(
             children: <Widget>[
               Text(label, style: Theme.of(context).textTheme.labelMedium),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               kid ? StarRow(stars: starsFor(score)) : ScoreBadge(score: score),
             ],
           ),

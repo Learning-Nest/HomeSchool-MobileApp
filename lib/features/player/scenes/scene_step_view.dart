@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/scenes/choice_scene.dart';
 import 'package:homeschooling/features/player/scenes/count_scene.dart';
+import 'package:homeschooling/features/player/scenes/explore_scene.dart';
 import 'package:homeschooling/features/player/scenes/match_scene.dart';
 import 'package:homeschooling/features/player/scenes/order_scene.dart';
 import 'package:homeschooling/features/player/scenes/sort_scene.dart';
@@ -38,6 +39,7 @@ class SceneStepView extends StatelessWidget {
   final VoidCallback onHint;
 
   String get _prompt => switch (step) {
+        InstructionStep s => s.text,
         SingleChoiceStep s => s.prompt,
         MultiChoiceStep s => s.prompt,
         NumericInputStep s => s.prompt,
@@ -56,7 +58,7 @@ class SceneStepView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (prompt.isNotEmpty) ...<Widget>[KidPrompt(prompt, image: step.image), const SizedBox(height: 8)],
-        if (scene.background?.usable == true) ...<Widget>[
+        if (scene.background?.usable == true && scene.template != SceneTemplate.tapToLearn) ...<Widget>[
           Center(child: StepPicture(image: scene.background, maxHeight: 140, showAltWhenMissing: false)),
           const SizedBox(height: 8),
         ],
@@ -135,6 +137,12 @@ class SceneStepView extends StatelessWidget {
           answer: value is num ? value : null,
           tapped: memory is List ? (memory! as List<Object?>).whereType<int>().toList() : const <int>[],
           onAnswer: (num n) => onAnswer(s.id, n),
+          onTapped: onMemory,
+        );
+      case SceneTemplate.tapToLearn:
+        return ExploreScene(
+          scene: scene,
+          tapped: memory is List ? (memory! as List<Object?>).whereType<String>().toList() : const <String>[],
           onTapped: onMemory,
         );
       case SceneTemplate.wordSearch:

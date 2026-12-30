@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
 import 'package:homeschooling/models/steps.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// Shows the step's picture with its caption. Without a picture it shows the colourful placeholder card, as before;
@@ -17,7 +18,7 @@ class MediaPromptStepView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (step.image?.usable == true)
-          StepPicture(image: step.image, maxHeight: 300, radius: 28)
+          Alive(kind: AliveKind.float, amount: 0.5, child: StepPicture(image: step.image, maxHeight: 300, radius: 28))
         else
           Container(
             height: 180,

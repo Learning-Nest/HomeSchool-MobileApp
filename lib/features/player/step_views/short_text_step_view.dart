@@ -42,7 +42,7 @@ class _ShortTextStepViewState extends State<ShortTextStepView> {
           maxLines: 3,
           minLines: 2,
           textCapitalization: TextCapitalization.sentences,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.tileText, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.tileText, fontWeight: FontWeight.w600),
           decoration: InputDecoration(
             hintText: Str.shortTextHint,
             filled: true,

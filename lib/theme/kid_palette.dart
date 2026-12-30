@@ -40,6 +40,11 @@ class KidPalette extends ThemeExtension<KidPalette> {
     cheer: 'Great work!',
   );
 
+  /// [paper] made see-through so the themed backdrop shows behind tiles: 70% transparent on light themes. Dark
+  /// themes keep it much more solid, because the tile text is dark and would vanish on a dark backdrop.
+  Color glass(BuildContext context) =>
+      paper.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.8 : 0.3);
+
   static KidPalette of(BuildContext context) => Theme.of(context).extension<KidPalette>() ?? fallback;
 
   @override

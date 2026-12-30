@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/step_views/kid_widgets.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
 import 'package:homeschooling/models/images.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// One tappable thing in a scene: its picture, if it has one and it loads, and always its name.
@@ -45,6 +46,7 @@ class _SceneCardState extends State<SceneCard> {
   int _taps = 0;
 
   void _tap() {
+    kidTapFeedback();
     setState(() => _taps++);
     widget.onTap?.call();
   }
@@ -55,7 +57,7 @@ class _SceneCardState extends State<SceneCard> {
     final bool still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final ImageRef? image = widget.image;
     Widget card = Material(
-      color: widget.fill ?? (widget.selected ? p.accent : p.paper),
+      color: widget.fill ?? (widget.selected ? p.accent : p.glass(context)),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: widget.selected ? p.tileText : kTileBorder, width: widget.selected ? 5 : 3),
@@ -73,7 +75,7 @@ class _SceneCardState extends State<SceneCard> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (image?.usable == true) ...<Widget>[
-                  StepPicture(image: image, maxHeight: widget.pictureHeight ?? widget.width - 24, radius: 12, showAltWhenMissing: false),
+                  Alive(kind: AliveKind.float, amount: 0.4, phase: (widget.label.hashCode.abs() % 100) / 100, child: StepPicture(image: image, maxHeight: widget.pictureHeight ?? widget.width - 24, radius: 12, showAltWhenMissing: false)),
                   const SizedBox(height: 4),
                 ],
                 Text(
@@ -99,7 +101,7 @@ class _SceneCardState extends State<SceneCard> {
             child: CircleAvatar(
               radius: 13,
               backgroundColor: p.tileText,
-              child: Text(badge, style: TextStyle(color: p.paper, fontWeight: FontWeight.w900)),
+              child: Text(badge, style: TextStyle(color: p.paper, fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -157,7 +159,7 @@ class SceneArrangement extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           for (int i = 0; i < columns; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: 10),
+            if (i > 0) const SizedBox(width: 8),
             Expanded(child: i < cards.length ? Center(child: cards[i]) : const SizedBox.shrink()),
           ],
         ],

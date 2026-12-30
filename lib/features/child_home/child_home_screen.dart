@@ -23,6 +23,7 @@ import 'package:homeschooling/state/session_player_providers.dart';
 import 'package:homeschooling/state/textbook_providers.dart';
 import 'package:homeschooling/state/theme_providers.dart';
 import 'package:homeschooling/strings.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 import 'package:homeschooling/theme/theme_options.dart';
 
@@ -113,12 +114,8 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
             ],
           ),
           body: SafeArea(
-            child: Column(
-              children: <Widget>[
-                // A clear, labelled button: the small icon in the app bar is easy to miss for a child.
-                if (child != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: _body(active, child == null ? null : Padding(
+                    padding: EdgeInsets.zero,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Wrap(
@@ -129,23 +126,20 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
                             key: const ValueKey<String>('child-theme-bar'),
                             style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                             onPressed: () => _pickTheme(context, ref, child.id, option.id),
-                            icon: Text(option.emoji, style: const TextStyle(fontSize: 22)),
+                            icon: Alive(kind: aliveKindFor(option.id), amount: 0.5, child: Text(option.emoji, style: const TextStyle(fontSize: 22))),
                             label: Text(Str.themeCurrent(option.name)),
                           ),
                           FilledButton.tonalIcon(
                             key: const ValueKey<String>('child-results-button'),
                             style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                             onPressed: () => _openResults(child.id),
-                            icon: const Text('\u2B50', style: TextStyle(fontSize: 22)),
+                            icon: const Alive(kind: AliveKind.twinkle, child: Text('\u2B50', style: TextStyle(fontSize: 22))),
                             label: const Text(Str.myResults),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                Expanded(child: _body(active)),
-              ],
-            ),
+                  )),
           ),
         ),
       ),
@@ -170,15 +164,24 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
     );
   }
 
-  Widget _body(ActiveChildState active) {
-    if (active.busy || active.child == null) return const LoadingView();
+  Widget _body(ActiveChildState active, Widget? pills) {
+    // The theme and results buttons scroll away with the list; on screens without a list they stay on top.
+    Widget wrap(Widget w) => pills == null
+        ? w
+        : Column(
+            children: <Widget>[
+              Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: Align(alignment: Alignment.centerLeft, child: pills)),
+              Expanded(child: w),
+            ],
+          );
+    if (active.busy || active.child == null) return wrap(const LoadingView());
     final TodayState today = ref.watch(todayProvider);
-    if (today.loading && today.items.isEmpty) return const LoadingView();
+    if (today.loading && today.items.isEmpty) return wrap(const LoadingView());
     if (today.error != null && today.items.isEmpty) {
-      return ErrorView.fromException(
+      return wrap(ErrorView.fromException(
         today.error!,
         onRetry: () => _refresh(active.child!.id),
-      );
+      ));
     }
     // Textbook order: what the child can do next in the textbooks a parent chose. Any failure just leaves this
     // empty, so the screen shows today's plan exactly as before.
@@ -194,13 +197,13 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
     if (today.items.isEmpty && extra.isEmpty) {
       // Finished is not the same as nothing planned: keep the count on screen and say so.
       if (progress != null && progress.allDone && status!.reason != 'paused') {
-        return _EmptyToday(message: Str.allDoneToday, header: _ProgressHeader(progress: progress));
+        return wrap(_EmptyToday(message: Str.allDoneToday, header: _ProgressHeader(progress: progress)));
       }
-      return _EmptyToday(message: status == null ? Str.noActivitiesToday : _statusMessage(status));
+      return wrap(_EmptyToday(message: status == null ? Str.noActivitiesToday : _statusMessage(status)));
     }
 
     final int planCount = today.items.length;
-    final int lead = hasHeader ? 1 : 0;
+    final int lead = (hasHeader ? 1 : 0) + (pills == null ? 0 : 1);
     final int total = lead + planCount + (extra.isEmpty ? 0 : extra.length + 1);
     return RefreshIndicator(
       onRefresh: () async {
@@ -217,7 +220,8 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> with WidgetsB
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: total,
         itemBuilder: (BuildContext context, int rawIndex) {
-          if (hasHeader && rawIndex == 0) return _ProgressHeader(progress: progress, hasMore: extra.isNotEmpty);
+          if (pills != null && rawIndex == 0) return Padding(padding: const EdgeInsets.only(bottom: 12), child: Align(alignment: Alignment.centerLeft, child: pills));
+          if (hasHeader && rawIndex == (pills == null ? 0 : 1)) return _ProgressHeader(progress: progress, hasMore: extra.isNotEmpty);
           final int index = rawIndex - lead;
           if (index < planCount) {
             return _ActivityCard(item: today.items[index], index: index, onBack: () => _afterActivity(childId));
@@ -339,7 +343,7 @@ class _ActivityCard extends ConsumerWidget {
     final KidPalette p = KidPalette.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      color: p.paper,
+      color: p.paper.withValues(alpha: 0.8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: done ? null : () => _start(context, ref),
@@ -357,9 +361,9 @@ class _ActivityCard extends ConsumerWidget {
                   decoration: BoxDecoration(color: p.tile(index), shape: BoxShape.circle),
                   child: done
                       ? Icon(Icons.check_rounded, size: 34, color: p.tileText)
-                      : Text(subjectEmoji(item.activity.subjectCode), style: const TextStyle(fontSize: 28)),
+                      : Alive(kind: AliveKind.pulse, phase: index * 0.17, amount: 0.7, child: Text(subjectEmoji(item.activity.subjectCode), style: const TextStyle(fontSize: 28))),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 // The title column gets all the remaining width; the button sits under the text (not beside it)
                 // so a long title never gets squeezed into a sliver on a narrow phone.
                 Expanded(
@@ -375,7 +379,7 @@ class _ActivityCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text('${item.activity.durationMin} min'),
                       if (item.isPractice || item.carryOver) ...<Widget>[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
                           children: <Widget>[
@@ -384,7 +388,7 @@ class _ActivityCard extends ConsumerWidget {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       if (done)
                         const Text('\u2B50 ${Str.activityDone}', style: TextStyle(fontWeight: FontWeight.w800))
                       else
@@ -430,7 +434,7 @@ class _NextUpCard extends ConsumerWidget {
     final KidPalette p = KidPalette.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      color: p.paper,
+      color: p.paper.withValues(alpha: 0.8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _start(context, ref),
@@ -445,9 +449,9 @@ class _NextUpCard extends ConsumerWidget {
                   height: 56,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: p.tile(index), shape: BoxShape.circle),
-                  child: Text(subjectEmoji(item.activity.subjectCode), style: const TextStyle(fontSize: 28)),
+                  child: Alive(kind: AliveKind.pulse, phase: index * 0.17, amount: 0.7, child: Text(subjectEmoji(item.activity.subjectCode), style: const TextStyle(fontSize: 28))),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,7 +463,7 @@ class _NextUpCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text('${item.activity.durationMin} min'),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       FilledButton(
                         key: ValueKey<String>('next-up-start-${item.activity.id}'),
                         onPressed: () => _start(context, ref),

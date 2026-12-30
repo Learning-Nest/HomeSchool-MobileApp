@@ -69,7 +69,7 @@ class _ThemeCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 16),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[

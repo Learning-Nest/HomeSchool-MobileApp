@@ -6,6 +6,7 @@ import 'package:homeschooling/models/images.dart';
 import 'package:homeschooling/models/scene.dart';
 import 'package:homeschooling/models/steps.dart';
 import 'package:homeschooling/strings.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// The one picture the questions are all about, or null when they have none or different ones. Such a picture is
@@ -104,7 +105,7 @@ class _WordSearchSceneState extends State<WordSearchScene> {
         const KidHint(Str.sceneWordSearchHint),
         const SizedBox(height: 12),
         if (shared != null) ...<Widget>[
-          Center(key: const Key('shared-picture'), child: StepPicture(image: shared, maxHeight: 180)),
+          Center(key: const Key('shared-picture'), child: Alive(kind: AliveKind.float, amount: 0.5, child: StepPicture(image: shared, maxHeight: 180))),
           const SizedBox(height: 8),
         ],
         for (final SceneWord w in widget.scene.words)
@@ -129,7 +130,7 @@ class _WordSearchSceneState extends State<WordSearchScene> {
                             child: Material(
                               color: done.containsKey((row: r, col: c))
                                   ? p.tile(done[(row: r, col: c)]!)
-                                  : (_start == (row: r, col: c) || _shown == (row: r, col: c) ? p.accent : p.paper),
+                                  : (_start == (row: r, col: c) || _shown == (row: r, col: c) ? p.accent : p.glass(context)),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 side: const BorderSide(color: kTileBorder, width: 2),
@@ -141,7 +142,7 @@ class _WordSearchSceneState extends State<WordSearchScene> {
                                   child: FittedBox(
                                     child: Text(
                                       grid[r][c],
-                                      style: TextStyle(color: p.tileText, fontSize: 24, fontWeight: FontWeight.w900),
+                                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: p.tileText, fontWeight: FontWeight.w800),
                                     ),
                                   ),
                                 ),
@@ -167,7 +168,7 @@ class _WordSearchSceneState extends State<WordSearchScene> {
                   Chip(
                     backgroundColor: p.tile(i),
                     visualDensity: VisualDensity.compact,
-                    label: Text(widget.scene.words[i].word, style: TextStyle(color: p.tileText, fontWeight: FontWeight.w900)),
+                    label: Text(widget.scene.words[i].word, style: TextStyle(color: p.tileText, fontWeight: FontWeight.w800)),
                   ),
             ],
           ),

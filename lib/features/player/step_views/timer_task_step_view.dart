@@ -81,7 +81,7 @@ class _TimerTaskStepViewState extends State<TimerTaskStepView> {
                 ),
                 Text(
                   formatMinSec(_remaining),
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -101,7 +101,7 @@ class _TimerTaskStepViewState extends State<TimerTaskStepView> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
-                color: _ticked.contains(i) ? p.tile(3) : p.paper,
+                color: _ticked.contains(i) ? p.tile(3) : p.glass(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                   side: BorderSide(color: p.tile(3), width: 3),
@@ -127,7 +127,7 @@ class _TimerTaskStepViewState extends State<TimerTaskStepView> {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(color: p.tileText, fontWeight: FontWeight.w700),
+                                ?.copyWith(color: p.tileText, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],

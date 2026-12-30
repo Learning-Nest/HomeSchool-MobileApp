@@ -83,7 +83,7 @@ class _SequenceOrderStepViewState extends State<SequenceOrderStepView> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: p.paper,
+                    color: p.glass(context),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: p.tile(i), width: 3),
                   ),
@@ -95,7 +95,7 @@ class _SequenceOrderStepViewState extends State<SequenceOrderStepView> {
                         backgroundColor: p.tile(i),
                         child: Text(
                           '${i + 1}',
-                          style: TextStyle(color: p.tileText, fontWeight: FontWeight.w900, fontSize: 18),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: p.tileText, fontWeight: FontWeight.w800),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -104,7 +104,7 @@ class _SequenceOrderStepViewState extends State<SequenceOrderStepView> {
                           width: 64,
                           child: StepPicture(image: _order[i].image, maxHeight: 56, radius: 10, showAltWhenMissing: false),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                       ],
                       Expanded(
                         child: Padding(

@@ -42,7 +42,7 @@ class ReflectionStepView extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: answer == emojis[i] ? p.tile(i) : p.paper,
+                        color: answer == emojis[i] ? p.tile(i) : p.glass(context),
                         border: Border.all(color: p.tile(i), width: answer == emojis[i] ? 5 : 3),
                       ),
                       child: Text(emojis[i], style: const TextStyle(fontSize: 44)),

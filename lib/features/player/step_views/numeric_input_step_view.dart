@@ -53,7 +53,7 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
           height: 84,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: p.paper,
+            color: p.glass(context),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: kTileBorder, width: 4),
           ),
@@ -61,7 +61,7 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
             _text.isEmpty ? Str.numericPlaceholder : _text,
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
                   color: _text.isEmpty ? p.tileText.withValues(alpha: 0.35) : p.tileText,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
           ),
         ),
@@ -76,7 +76,7 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
           children: <Widget>[
             for (int i = 0; i < keys.length; i++)
               Material(
-                color: p.paper,
+                color: p.glass(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                   side: const BorderSide(color: kTileBorder, width: 3),
@@ -90,7 +90,7 @@ class _NumericInputStepViewState extends State<NumericInputStepView> {
                         ? Icon(Icons.backspace_rounded, size: 30, color: p.tileText, semanticLabel: Str.numberPadBackspace)
                         : Text(
                             keys[i],
-                            style: TextStyle(color: p.tileText, fontSize: 32, fontWeight: FontWeight.w900),
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: p.tileText, fontWeight: FontWeight.w800),
                           ),
                   ),
                 ),

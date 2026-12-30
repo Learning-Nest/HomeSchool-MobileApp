@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homeschooling/models/answer_check.dart';
 import 'package:homeschooling/strings.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// What the child sees after pressing Check. It never shows a score or a percentage.
@@ -22,7 +23,9 @@ class AnswerFeedback extends StatelessWidget {
       CheckStatus.wrong => (Icons.cancel_rounded, const Color(0xFFB3261E), Str.checkWrong),
       _ => (Icons.lightbulb_rounded, const Color(0xFF8A5A00), '${Str.checkRevealed}\n$answer'),
     };
-    return Semantics(
+    return FeedbackPop(
+      wrong: status == CheckStatus.wrong,
+      child: Semantics(
       liveRegion: true,
       child: Container(
         key: const ValueKey<String>('answer-feedback'),
@@ -37,15 +40,15 @@ class AnswerFeedback extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Icon(icon, color: colour, size: 34),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: SingleChildScrollView(
-                child: Text(words, style: TextStyle(color: p.tileText, fontSize: 18, fontWeight: FontWeight.w800)),
+                child: Text(words, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: p.tileText, fontWeight: FontWeight.w800)),
               ),
             ),
           ],
         ),
       ),
-    );
+    ));
   }
 }

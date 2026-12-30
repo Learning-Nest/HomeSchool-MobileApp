@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
 import 'package:homeschooling/models/steps.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 class InstructionStepView extends StatelessWidget {
@@ -15,7 +16,7 @@ class InstructionStepView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (step.image?.usable == true)
-          StepPicture(image: step.image, maxHeight: 240)
+          Alive(kind: AliveKind.float, amount: 0.5, child: StepPicture(image: step.image, maxHeight: 240))
         else
           Text(p.mascot, style: const TextStyle(fontSize: 64)),
         const SizedBox(height: 12),

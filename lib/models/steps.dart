@@ -58,7 +58,7 @@ sealed class ActivityStep {
     }
     switch (type) {
       case 'instruction':
-        return InstructionStep(id: id, hint: hint, image: image, text: optString(j, 'text') ?? '');
+        return InstructionStep(id: id, hint: hint, image: image, scene: sceneFor(), text: optString(j, 'text') ?? '');
       case 'media_prompt':
         return MediaPromptStep(
             id: id, hint: hint, image: image, caption: optString(j, 'caption') ?? '', altText: optString(j, 'alt_text') ?? '');
@@ -111,7 +111,7 @@ sealed class ActivityStep {
 }
 
 final class InstructionStep extends ActivityStep {
-  const InstructionStep({required super.id, super.hint, super.image, required this.text}) : super(type: 'instruction');
+  const InstructionStep({required super.id, super.hint, super.image, super.scene, required this.text}) : super(type: 'instruction');
 
   final String text;
 }

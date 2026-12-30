@@ -134,8 +134,8 @@ class PictureMissingCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(Icons.image_outlined, color: p.tileText),
-          const SizedBox(width: 10),
-          Flexible(child: Text(alt, style: TextStyle(color: p.tileText, fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
+          Flexible(child: Text(alt, style: TextStyle(color: p.tileText, fontWeight: FontWeight.w600))),
         ],
       ),
     );

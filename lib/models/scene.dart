@@ -12,7 +12,8 @@ enum SceneTemplate {
   sortIntoGroups('sort_into_groups'),
   putInOrder('put_in_order'),
   storyMath('story_math'),
-  wordSearch('word_search');
+  wordSearch('word_search'),
+  tapToLearn('tap_to_learn');
 
   const SceneTemplate(this.wire);
 
@@ -21,6 +22,9 @@ enum SceneTemplate {
 
 /// Most copies of one picture that fit on a screen.
 const int kSceneMaxCount = 12;
+
+/// Most stickers a tap_to_learn scene can hold.
+const int kSceneMaxStickers = 8;
 
 /// Most cards an ordering scene, and most pictures a story, can show.
 const int kSceneMaxOrderItems = 8;
@@ -40,7 +44,7 @@ class SceneStory {
 typedef SceneLine = ({String start, String end});
 
 class SceneActor {
-  const SceneActor({required this.id, required this.role, required this.label, this.ref, this.count, this.image});
+  const SceneActor({required this.id, required this.role, required this.label, this.ref, this.count, this.image, this.info, this.x, this.y});
 
   final String id;
 
@@ -52,6 +56,13 @@ class SceneActor {
   final String? ref;
   final int? count;
   final ImageRef? image;
+
+  /// What a tap_to_learn sticker tells the child.
+  final String? info;
+
+  /// Where a tap_to_learn sticker sits, as fractions (0 to 1) of the scene's width and height.
+  final double? x;
+  final double? y;
 }
 
 class SceneBin {
@@ -190,6 +201,9 @@ class Scene {
             ref: optString(a, 'ref'),
             count: optInt(a, 'count'),
             image: ImageRef.tryParse(a['image'], manifest),
+            info: optString(a, 'info'),
+            x: optDouble(a, 'x'),
+            y: optDouble(a, 'y'),
           ),
         ),
         bins: mapList<SceneBin>(j['bins'], (Map<String, dynamic> b) => SceneBin(reqString(b, 'id'), optString(b, 'label') ?? '')),
@@ -276,6 +290,13 @@ class Scene {
         return stepType == 'sequence_order' && itemIds.length <= kSceneMaxOrderItems && covers('draggable', itemIds);
       case SceneTemplate.storyMath:
         return stepType == 'numeric_input' && storyGroups.isNotEmpty;
+      case SceneTemplate.tapToLearn:
+        final List<SceneActor> stickers = role('sticker');
+        return stepType == 'instruction' &&
+            stickers.length >= 2 &&
+            stickers.length <= kSceneMaxStickers &&
+            stickers.map((SceneActor a) => a.id).toSet().length == stickers.length &&
+            stickers.every((SceneActor a) => a.label.trim().isNotEmpty && (a.info?.trim().isNotEmpty ?? false));
       case SceneTemplate.wordSearch:
         return stepType == 'short_text' &&
             grid.isNotEmpty &&
@@ -345,6 +366,9 @@ bool sceneAnswered(Scene scene, {required String stepId, required Map<String, dy
       return value is List && value.length == scene.role('draggable').length;
     case SceneTemplate.storyMath:
       return value is num;
+    case SceneTemplate.tapToLearn:
+      // Nothing is answered; one tap is enough to move on.
+      return memory is List && memory.isNotEmpty;
     case SceneTemplate.wordSearch:
       return scene.words.every((SceneWord w) {
         final Object? found = answers[w.stepId];

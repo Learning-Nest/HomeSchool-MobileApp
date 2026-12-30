@@ -80,7 +80,7 @@ class _ExerciseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (exercise.prompt != null) Text(exercise.prompt!, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Row(
               children: <Widget>[
                 Expanded(child: Text('${Str.resultsChildAnswer}: ${_show(exercise.answer)}')),

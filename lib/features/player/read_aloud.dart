@@ -55,6 +55,7 @@ String readAloudText(ActivityStep step, List<ActivityStep> steps) {
   }
 
   final List<String> parts = switch (step) {
+    InstructionStep s when s.scene != null => <String>[s.text, Str.sceneLearnHint],
     InstructionStep s => <String>[s.text],
     MediaPromptStep s => <String>[s.caption],
     SingleChoiceStep s => <String>[s.prompt, ...labels(s.options)],

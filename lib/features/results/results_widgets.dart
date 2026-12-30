@@ -87,7 +87,7 @@ class ScoreBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-      child: Text(scoreText(s), style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
+      child: Text(scoreText(s), style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
     );
   }
 }

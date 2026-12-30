@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:homeschooling/features/player/step_views/step_picture.dart';
 import 'package:homeschooling/models/images.dart';
 import 'package:homeschooling/models/steps.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/kid_palette.dart';
 
 /// Makes everything inside readable on the light "paper" cards used in child mode. The dark themes (Space) have
@@ -47,7 +48,7 @@ class KidPrompt extends StatelessWidget {
       children: <Widget>[
         words,
         const SizedBox(height: 12),
-        Center(child: pic.usable ? StepPicture(image: pic) : PictureMissingCard(alt: pic.alt)),
+        Center(child: pic.usable ? Alive(kind: AliveKind.float, amount: 0.5, child: StepPicture(image: pic)) : PictureMissingCard(alt: pic.alt)),
       ],
     );
   }
@@ -61,7 +62,7 @@ class KidHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700));
+    return Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600));
   }
 }
 
@@ -101,15 +102,20 @@ class KidChoiceButton extends StatelessWidget {
             backgroundColor: selected ? Colors.white : kTileBorder,
             child: Text(
               String.fromCharCode(65 + (index % 26)),
-              style: TextStyle(color: p.tileText, fontWeight: FontWeight.w900, fontSize: 18),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: p.tileText, fontWeight: FontWeight.w800),
             ),
           );
-    return OutlinedButton(
-      onPressed: onTap,
+    return SelectPop(
+      selected: selected,
+      child: OutlinedButton(
+      onPressed: () {
+        kidTapFeedback();
+        onTap();
+      },
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(68),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        backgroundColor: selected ? p.accent : p.paper,
+        backgroundColor: selected ? p.accent : p.glass(context),
         foregroundColor: p.tileText,
         side: BorderSide(color: selected ? p.tileText : kTileBorder, width: selected ? 5 : 3),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -134,7 +140,7 @@ class KidChoiceButton extends StatelessWidget {
           if (selected && !multi) Icon(Icons.check_circle_rounded, size: 32, color: p.tileText),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -206,14 +212,24 @@ class _KidPictureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final KidPalette p = KidPalette.of(context);
-    return Semantics(
+    final String alt = choice.image?.alt.trim() ?? '';
+    return SelectPop(
       selected: selected,
+      child: Semantics(
+      button: true,
+      selected: selected,
+      excludeSemantics: true,
+      label: alt.isEmpty || alt == choice.label ? choice.label : '${choice.label}. $alt',
+      onTap: onTap,
       child: OutlinedButton(
-        onPressed: onTap,
+        onPressed: () {
+          kidTapFeedback();
+          onTap();
+        },
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(176),
           padding: const EdgeInsets.all(8),
-          backgroundColor: selected ? p.accent : p.paper,
+          backgroundColor: selected ? p.accent : p.glass(context),
           foregroundColor: p.tileText,
           side: BorderSide(color: selected ? p.tileText : kTileBorder, width: selected ? 5 : 3),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -224,10 +240,10 @@ class _KidPictureCard extends StatelessWidget {
             SizedBox(
               height: 120,
               child: Center(
-                child: StepPicture(image: choice.image, maxHeight: 120, radius: 12, showAltWhenMissing: false),
+                child: Alive(kind: AliveKind.float, amount: 0.4, phase: (choice.id.hashCode.abs() % 100) / 100, child: StepPicture(image: choice.image, maxHeight: 120, radius: 12, showAltWhenMissing: false)),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -238,7 +254,7 @@ class _KidPictureCard extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(color: p.tileText, fontWeight: FontWeight.w900),
+                        ?.copyWith(color: p.tileText, fontWeight: FontWeight.w800),
                   ),
                 ),
                 if (selected) ...<Widget>[
@@ -249,6 +265,7 @@ class _KidPictureCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

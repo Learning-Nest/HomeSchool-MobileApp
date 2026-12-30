@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homeschooling/state/child_mode_providers.dart';
 import 'package:homeschooling/state/theme_providers.dart';
 import 'package:homeschooling/theme.dart';
+import 'package:homeschooling/theme/kid_motion.dart';
 import 'package:homeschooling/theme/theme_options.dart';
 
 /// Gives a child screen its playful theme and a painted backdrop, using the theme this child picked. Wrap the
@@ -70,15 +71,23 @@ class ChildBackdrop extends StatelessWidget {
               Align(
                 alignment: s.alignment,
                 child: IgnorePointer(
-                  child: Opacity(
-                    opacity: option.dark ? 0.35 : 0.3,
-                    child: Text(
-                      option.scatter[s.index % option.scatter.length],
-                      style: TextStyle(fontSize: s.size),
+                  child: ExcludeSemantics(
+                    child: Alive(
+                      kind: aliveKindFor(option.id, index: s.index),
+                      phase: s.index / 6,
+                      period: Duration(milliseconds: 3000 + 450 * s.index),
+                      child: Opacity(
+                        opacity: option.dark ? 0.35 : 0.3,
+                        child: Text(
+                          option.scatter[s.index % option.scatter.length],
+                          style: TextStyle(fontSize: s.size),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
+            if (option.id == 'ocean') WaveBand(color: option.accent),
             child,
           ],
         ),

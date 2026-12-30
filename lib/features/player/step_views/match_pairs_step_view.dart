@@ -88,7 +88,7 @@ class _MatchPairsStepViewState extends State<MatchPairsStepView> {
                 ],
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 children: <Widget>[
@@ -131,7 +131,7 @@ class _MatchTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: matched ? accent : (selected ? accent.withValues(alpha: 0.35) : p.paper),
+        color: matched ? accent : (selected ? accent.withValues(alpha: 0.35) : p.glass(context)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: accent, width: matched || selected ? 4 : 2),
@@ -150,10 +150,10 @@ class _MatchTile extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 8),
                       child: CircleAvatar(
                         radius: 14,
-                        backgroundColor: p.paper,
+                        backgroundColor: p.glass(context),
                         child: Text(
                           '${pair + 1}',
-                          style: TextStyle(color: p.tileText, fontWeight: FontWeight.w900),
+                          style: TextStyle(color: p.tileText, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
@@ -164,7 +164,7 @@ class _MatchTile extends StatelessWidget {
                       children: <Widget>[
                         if (image?.usable == true) ...<Widget>[
                           StepPicture(image: image, maxHeight: pictureHeight, radius: 12, showAltWhenMissing: false),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                         ],
                         Text(
                           label,
